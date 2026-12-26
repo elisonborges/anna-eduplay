@@ -1,0 +1,47 @@
+name: EduPlay Live — publicação autorizada
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/eduplay-live-publish.yml']
+permissions:
+  contents: read
+concurrency:
+  group: eduplay-live-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Identificar Worker existente e publicar apenas se houver autorização configurada
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          API=https://anna-eduplay-live.elisonborg.workers.dev
+          HEALTH="$RUNNER_TEMP/eduplay-live-health.json"
+          curl -fsS --max-time 15 "$API/health" -o "$HEALTH"
+          if jq -e '.gamesRevision=="r8b" and .authBinding and .ready' "$HEALTH" >/dev/null; then
+            echo 'Worker r8b já ativo.'
+          elif [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo '::error::Credenciais de publicação não configuradas neste repositório; nenhuma alteração no Worker.'
+            exit 1
+          else
+            # Only upgrade the known r1 baseline; never overwrite a different release.
+            jq -e '.version=="0.6.0" and .authRevision=="r1" and .authBinding and .ready and (.gamesRevision==null)' "$HEALTH" >/dev/null
+            grep -F "gamesRevision:'r8b'" live/worker.js >/dev/null
+            # Fail closed if the exact existing service and bindings cannot be confirmed.
+            curl -fsS --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -e '.success and .result.subdomain=="elisonborg"' >/dev/null
+            SETTINGS="$RUNNER_TEMP/eduplay-live-settings.json"
+            trap 'rm -f "$SETTINGS"' EXIT
+            curl -fsS --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/anna-eduplay-live/settings" -o "$SETTINGS"
+            jq -e '.success and ([.result.bindings[].name]|index("CENTRAL_AUTH")!=null) and ([.result.bindings[].name]|index("SESSIONS")!=null)' "$SETTINGS" >/dev/null
+            # Preserve dashboard variables and the existing SQLite migration.
+            cd live
+            npx --yes wrangler@4.102.0 deploy --config wrangler.toml --keep-vars
+            cd ..
+          fi
+          curl -fsS --max-time 15 "$API/health" | jq -e '.gamesRevision=="r8b" and .authBinding and .ready and .version=="0.6.0"'
