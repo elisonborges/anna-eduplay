@@ -1,5 +1,8 @@
 import {normalizeActivity,readGames} from './interactive-games.mjs?v=8';
 export const GAMES_API='https://anna-eduplay-live.elisonborg.workers.dev/games/';
+export async function gamesReady(fetcher=fetch){
+ try{const r=await fetcher(GAMES_API.replace(/games\/$/,'health'),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)});const d=await r.json();return r.ok&&d.ready===true&&d.authBinding===true&&d.gamesRevision==='r8b'}catch{return false}
+}
 export const freshPublication=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 export function canonicalRecord(x){return {...normalizeActivity(x),id:x.id,version:x.version,createdAt:x.createdAt,updatedAt:x.updatedAt,archivedAt:x.archivedAt||null}}
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
