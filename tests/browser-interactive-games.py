@@ -45,6 +45,8 @@ try:
         # No Portal cookies, no localStorage or network service shared with the author.
         student=browser.new_context(viewport={'width':390,'height':900});student.route('**/*',offline);s=student.new_page();s.goto(url)
         s.get_by_role('heading',name='Comandos do robô').wait_for(timeout=10000)
+        s.get_by_role('link',name='Ir para o conteúdo').focus();s.keyboard.press('Enter')
+        assert s.url==url and s.get_by_role('heading',name='Comandos do robô').is_visible(), 'Atalho de acessibilidade não pode eliminar o link compartilhado'
         play_association(s);s.get_by_role('button',name='Refazer atividade').click()
         assert '0 / 3' in s.locator('.ig-progress').inner_text()
         student.close()
