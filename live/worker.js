@@ -40,7 +40,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('Origin'),reply=(r)=>cors(request,r);
  if(origin&&origin!==ORIGIN)return reply(err('Origem não autorizada',403));
  if(request.method==='OPTIONS')return reply(new Response(null,{status:origin===ORIGIN?204:403}));
- if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',missionsRevision:'r10',lessonsRevision:'r11',studiesRevision:'r12b',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
+ if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',missionsRevision:'r10',lessonsRevision:'r11',studiesRevision:'r12b',classroomRevision:'r13',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
  if(!env.SESSIONS)return reply(err('Servidor indisponível',503));
  if(url.pathname.startsWith('/games/')||url.pathname.startsWith('/missions/')||url.pathname.startsWith('/lessons/')||url.pathname.startsWith('/studies/'))return reply(await gameGateway(request,env,url.pathname));
  if(url.pathname==='/sessions'&&request.method==='POST'){
@@ -189,7 +189,7 @@ export class EduPlayRoom{
 
 // Interactive Games: private pilot directory in a separate named SQLite DO.
 // The existing room namespace, room storage keys, class and migration stay intact.
-const GAME_PATHS=['read','sync','publish','list','revoke','open'];
+const GAME_PATHS=['read','sync','publish','list','revoke','open','inspect'];
 const GAME_FORMAT='anna-eduplay-interactive-v1',GAME_TYPES=['association','memory','classification'];
 const gameToken=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const gameId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
@@ -256,6 +256,12 @@ export async function gameStorage(storage,action,{actor,input},now=Date.now(),ki
   return json({activity:sanitizer(p.activity),expiresAt:p.expiresAt});
  }
  if(!actor||!actor.userId||!actor.organizationId||!['master','teacher','institution_admin','manager'].includes(actor.role))return err('Não autorizado',403);
+ if(action==='inspect'){
+  if(!gameToken(input.token))return err('Publicação não encontrada',404);
+  const digest=await hash(input.token),p=await storage.get(prefix+digest);
+  if(!gamePublic(p,now)||p.org!==actor.organizationId||!actor.master&&p.owner!==actor.userId)return err('Publicação não encontrada',404);
+  return json({kind,id:digest,title:p.activity.title,version:p.version,expiresAt:p.expiresAt});
+ }
  const key=kind+':lib:'+await hash(JSON.stringify([actor.organizationId,actor.userId]));
  // Direct internal calls are isolated from public routes; all actor fields come from Portal context.
  if(action==='read')return json(await gameLibrary(storage,key,recordReader));
