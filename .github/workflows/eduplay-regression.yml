@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs tests/gamelab-studio.test.cjs
+      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs tests/gamelab-studio.test.cjs tests/quiz-arena-engine.test.cjs
       - run: node stop-arena/host/test-lan.mjs
       - run: PGPASSWORD=fixture psql -h localhost -U postgres -d postgres -f tests/library-db.sql
       - uses: actions/setup-python@v5
