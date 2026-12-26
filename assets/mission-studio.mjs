@@ -1,3 +1,4 @@
+import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed,readGames,normalizeActivity} from './interactive-games.mjs?v=8';
 import {MISSION_FORMAT,DEMO_MISSION,missionQuiz,normalizeMission,readMissions,saveMission,archiveMission,importMissions} from './mission-engine.mjs?v=10';
 import {mountMission} from './mission-player.mjs?v=10';
@@ -81,6 +82,7 @@ export function initMissionStudio(root,authorize){
  $('mlCheck').onclick=()=>void checkCloud();$('mlSync').onclick=()=>void execute(async c=>{await sync(c);if(c.active())notify('Missões sincronizadas; outros acervos preservados.')});
  $('mlResolve').onclick=()=>{if(confirm('Preservar versões conflitantes como novas cópias locais?'))void execute(async c=>{await sync(c,{copyConflicts:true});if(c.active())notify('Versões preservadas em cópias.')})};
  $('mlListPublications').onclick=()=>void execute(c=>listPublications(c));$('mlMore').onclick=()=>void execute(c=>listPublications(c,true));
+ $('mlClassroom').onclick=()=>{if(!current())return;const k=key;shareClassroomResource({url:$('mlShareLink').value,organizationId:identity.organizationId,current:()=>current()&&key===k,onStatus:notify})};
  $('mlCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('mlShareLink').value);notify('Link copiado.')}catch{$('mlShareLink').select();notify('Selecione e copie o link.')}};
  $('mlBackup').onclick=safe(()=>{const blob=new Blob([JSON.stringify({format:'anna-mission-backup-v1',missions:readMissions(vault)},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='anna-missoes-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);notify('Backup preparado.')});
  $('mlRestore').onchange=async e=>{const k=key,file=e.target.files?.[0];try{ensure();if(!file)return;if(file.size>2*1024*1024)throw Error('Arquivo acima de 2 MB.');const data=JSON.parse(await file.text());if(k!==key||!current())throw Error('Organização mudou.');notify(importMissions(vault,data)+' missão(ões) acrescentada(s).');renderList()}catch(err){if(k===key)notify(err.message,true)}finally{e.target.value=''}};
