@@ -30,16 +30,19 @@ try{
  const ui=await fetch(base+'/online/?modo=local');
  assert.equal(ui.status,200);
  assert.ok((await ui.text()).includes('window.STOP_ARENA_LAN=true'));
- const host=await api({op:'create',name:'Ana',team:'Dupla LAN',categories:['Animal','Cor','Objeto','Nome','Fruta','CEP'],letters:['P'],rounds:1,duration:60});
+ const host=await api({op:'create',name:'Ana',team:'Dupla LAN',mode:'educacional',categories:['Animal','Cor','Objeto','Nome','Fruta','CEP'],letters:['P'],rounds:1,duration:60});
  assert.equal(host.http,200);
+ assert.equal(host.room.mode,'educacional');assert.equal(host.room.capacity,6);
  assert.match(host.room.code,/^[A-HJ-NP-Z2-9]{7}$/);
  const guest=await api({op:'join',code:host.room.code,name:'Bruno'});
  assert.equal(guest.http,200);
  const h={code:host.room.code,token:host.token},g={code:host.room.code,token:guest.token};
- assert.equal((await api({op:'action',action:'start',...h})).http,200);
- await api({op:'action',action:'answer',index:0,value:'PATO',...h});
- await api({op:'action',action:'answer',index:0,value:'PUMA',...g});
- const stopped=await api({op:'action',action:'stop',...h});
+ const start=await api({op:'action',action:'start',...h});assert.equal(start.http,200);const roundKey=start.room.roundKey;assert.ok(roundKey);
+ await Promise.all([api({op:'action',action:'answer',index:0,value:'PATO',roundKey,...h}),api({op:'action',action:'answer',index:0,value:'PUMA',roundKey,...g})]);
+ const own=await api({op:'state',...h}),other=await api({op:'state',...g});
+ assert.equal(own.room.answers[0].value,'PATO');assert.equal(other.room.answers[0].value,'PUMA');
+ assert.ok(!JSON.stringify(own.room).includes('PUMA'));assert.ok(!JSON.stringify(other.room).includes('PATO'));
+ const stopped=await api({op:'action',action:'stop',roundKey,...h});
  assert.deepEqual(stopped.room.results.filter(x=>x.category==='Animal').map(x=>x.answer),['PATO','PUMA']);
  const blank=stopped.room.results.findIndex(x=>!x.answer);
  assert.equal((await api({op:'action',action:'vote',index:blank,status:'valid',...g})).http,400);
@@ -50,7 +53,14 @@ try{
  const finished=await api({op:'action',action:'next',...h});
  assert.equal(finished.room.stage,'end');
  assert.equal(finished.room.score,10,'Categoria duplicada conta apenas 10 pontos');
- console.log('OK — criação, PIN, entrada, duas respostas, votos, campo vazio e placar LAN');
+ assert.equal(finished.room.playerScores[host.room.viewer],10);
+ assert.equal(finished.room.playerScores[guest.room.viewer],10);
+ const replay=await api({op:'action',action:'replay',...h});assert.equal(replay.http,200);assert.equal(replay.room.stage,'game');assert.notEqual(replay.room.roundKey,roundKey);
+ assert.equal(replay.room.score,0);assert.equal(replay.room.playerScores[host.room.viewer],0);
+ assert.equal((await api({op:'action',action:'answer',index:0,value:'PATO',roundKey,...g})).http,409);
+ assert.equal((await api({op:'action',action:'close',...g})).http,403);
+ const closed=await api({op:'action',action:'close',...h});assert.equal(closed.http,200);assert.equal(closed.room.stage,'end');
+ console.log('OK — criação, PIN, respostas privadas, concorrência, votos, placar individual e coletivo, nova rodada, atraso e encerramento LAN');
 }finally{
  server.kill('SIGTERM');
 }
