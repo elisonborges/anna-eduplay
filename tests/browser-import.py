@@ -19,7 +19,7 @@ try:
     if u.startswith(origin):return route.continue_()
     if u.startswith('https://esm.sh/@neondatabase/auth'):
      session={'data':{'user':{'id':uid,'email':'fixture@example.test'},'session':{'access_token':jwt}}} if signed_in['yes'] else {'data':None}
-     return route.fulfill(status=200,content_type='text/javascript',headers={'Access-Control-Allow-Origin':'*'},body='export function createAuthClient(){return {getSession:async()=>'+json.dumps(session)+'}}')
+     return route.fulfill(status=200,content_type='text/javascript',headers={'Access-Control-Allow-Origin':'*'},body='export function createAuthClient(){return {getSession:async()=>('+json.dumps(session)+')}}')
     if u.endswith('/v1/eduplay/context'):
      headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization','Access-Control-Allow-Methods':'GET, OPTIONS'}
      if route.request.method=='OPTIONS':return route.fulfill(status=204,headers=headers)
@@ -33,7 +33,8 @@ try:
    page.evaluate('q=>localStorage.setItem("anna-eduplay-quizzes-v1", JSON.stringify([q]))',old)
    signed_in['yes']=True
    page.reload()
-   page.locator('#eduplayOrganization').wait_for(state='visible')
+   try:page.locator('#eduplayOrganization').wait_for(state='visible',timeout=10000)
+   except Exception:print('AUTH UI:',page.locator('#authStatus').inner_text(),'ERRORS:',errors,flush=True);raise
    assert page.locator('#gamelab').is_hidden()
    page.locator('#eduplayOrganization').select_option('fixture-a')
    page.locator('#gamelab').wait_for(state='visible')
