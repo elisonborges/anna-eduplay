@@ -1,0 +1,7 @@
+# Etapa 4 — AnnA GameLab
+- Layout de trabalho compacto, cabeçalho e identidade AnnA One preservados; banner ilustrativo sai da área autenticada, ambientes planejados ficam recolhíveis. Quatro filtros de biblioteca (busca sem acentos, situação, disciplina, ordenação), indicadores e dados curtos lado a lado.
+- Autoria com identificação de turma/ano e etiquetas, revisão de atividade mantendo ID, data brasileira, versão e metadados existentes; duplicação cria ID, sem herdar publicação. Arquivamento/restauração não remove atividades; Live usa somente quizzes ativos.
+- Rascunho retoma edição do mesmo quiz, alternativas não marcadas continuam não confirmadas, e campos extras são recuperados. Rascunho pode ser exportado e somente liberado mediante confirmação da cópia. Banco independente do editor, seleção múltipla, uso em quiz novo/aberto e arquivamento reversível das questões.
+- Publicação explícita no Arena é uma cópia no mesmo navegador, não link de internet. Repetição do mesmo conteúdo não duplica; atualização guarda versão anterior inativa; retirada seletiva mantém histórico, acervo original e demais cópias. Cópias anônimas anteriores não são atribuídas automaticamente. O envio ao Classroom segue a integração existente, com confirmação explícita, nonce e origem.
+- Nenhuma mudança na API central, permissões, tabelas Neon ou infraestrutura. Backup institucional continua manual, com o controle de versões da etapa 3.
+- Fixtures em 5 resoluções, regressão de importação, autorizações, isolamento, SQL, LAN e 38 testes Node.

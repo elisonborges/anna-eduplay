@@ -32,7 +32,7 @@
  function validateSnapshot(data){if(!data||!Array.isArray(data.quizzes)||!Array.isArray(data.questions)||data.quizzes.length>500||data.questions.length>2000||!data.quizzes.every(q=>q&&typeof q.title==='string'&&q.title.trim()&&Array.isArray(q.questions)&&q.questions.length&&q.questions.length<=200&&q.questions.every(validateQuestion))||!data.questions.every(validateQuestion)||!(data.draft==null||typeof data.draft==='object'&&!Array.isArray(data.draft))||new TextEncoder().encode(JSON.stringify(data)).length>2*1024*1024)throw Error('Cópia inválida ou acima dos limites de segurança');return data}
  function merge(vault,source,makeId,importQuizzes){
   validateSnapshot(source);const current=vault.read(),next=clone(current);const temp={getItem:()=>JSON.stringify(next.quizzes),setItem:(_k,v)=>{next.quizzes=JSON.parse(v)}};
-  const q=source.quizzes.length?importQuizzes(temp,source.quizzes,makeId):{added:0};
+  const q=source.quizzes.length?importQuizzes(temp,source.quizzes,makeId,{preserveMetadata:true}):{added:0};
   const fingerprint=x=>JSON.stringify([x.prompt,x.type||'multiple',x.options,x.correct,x.difficulty||'medium',x.timeLimit||30,x.pointsMultiplier||1]);
   const signatures=new Set(next.questions.map(fingerprint));let added=0;
   for(const item of source.questions){const f=fingerprint(item);if(signatures.has(f))continue;next.questions.push({...clone(item),id:makeId()});signatures.add(f);added++}

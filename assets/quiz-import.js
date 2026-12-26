@@ -17,7 +17,7 @@
         timeLimit:TIMES.includes(Number(p.timeLimit))?Number(p.timeLimit):30,
         pointsMultiplier:POINTS.includes(Number(p.pointsMultiplier))?Number(p.pointsMultiplier):1}))};
   }
-  function importQuizzes(storage,data,makeId){
+  function importQuizzes(storage,data,makeId,{preserveMetadata=false}={}){
     const incoming=Array.isArray(data)?data:data?.quizzes;
     if(!Array.isArray(incoming)||!incoming.length||incoming.length>500)throw Error('Arquivo sem quizzes válidos (limite de 500)');
     const items=incoming.map(normalize);
@@ -26,20 +26,27 @@
     const signatures=new Set(),ids=new Set();
     for(const item of existing){
       if(item&&typeof item.id==='string')ids.add(item.id);
-      try{signatures.add(JSON.stringify(normalize(item)))}catch{/* Keep legacy entries unchanged. */}
+      try{if(item?.publicActive!==false)signatures.add(JSON.stringify(normalize(item)))}catch{/* Keep legacy entries unchanged. */}
     }
     const current=existing.slice();let added=0;
-    for(const item of items){
+    for(const [index,item] of items.entries()){
       const signature=JSON.stringify(item);
       if(signatures.has(signature))continue;
       const id=makeId();
       if(typeof id!=='string'||!id||ids.has(id))throw Error('Não foi possível gerar um identificador único');
-      current.push({id,...item});ids.add(id);signatures.add(signature);added++;
+      const source=incoming[index],meta={};
+      if(preserveMetadata){
+        for(const field of ['createdAt','updatedAt','archivedAt'])if(typeof source[field]==='string'&&Number.isFinite(Date.parse(source[field])))meta[field]=source[field];
+        if(typeof source.grade==='string')meta.grade=source.grade.slice(0,60);
+        if(Array.isArray(source.tags))meta.tags=source.tags.filter(x=>typeof x==='string').map(x=>x.slice(0,30)).slice(0,8);
+        if(Number.isSafeInteger(source.version)&&source.version>0)meta.version=source.version;
+      }
+      current.push({id,...item,...meta});ids.add(id);signatures.add(signature);added++;
     }
     if(added)storage.setItem(KEY,JSON.stringify(current));
     return {quizzes:current,added,skipped:items.length-added};
   }
-  const api={importQuizzes};
+  const api={importQuizzes,normalize};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.AnnaQuizImport=Object.freeze(api);
 })(globalThis);
