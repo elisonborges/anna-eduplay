@@ -17,13 +17,13 @@ test('rota central retorna escopo Master e professor e não expõe email',async(
 test('conta não verificada ou banida bloqueada',async()=>{for(const f of [dbFixture(false,false),dbFixture(true,true,true)])assert.equal((await eduplayContext(new Request('https://central/v1/eduplay/context'),{DATABASE_URL:'fixture'},f)).status,403)});
 test('Live valida organização no servidor sem depender do seletor',async()=>{
  const {default:worker}=await import('../live/worker.js');
- let called=0;const env={SESSIONS:{idFromName:p=>p,get:()=>({fetch:async()=>{called++;return new Response('Created',{status:201})}})}};
+ let called=0;const env={SESSIONS:{idFromName:p=>p,get:()=>({fetch:async()=>{called++;return Response.json({pin:'111111'},{status:201})}})}};
  const original=globalThis.fetch;
- const req=(id,auth=true)=>new Request('https://eduplay-live.annaone.com.br/sessions',{method:'POST',headers:auth?{'Authorization':'Bearer fixture','Content-Type':'application/json'}:{},body:JSON.stringify({organizationId:id})});
+ const req=(id,auth=true)=>new Request('https://eduplay-live.annaone.com.br/sessions',{method:'POST',headers:auth?{'Authorization':'Bearer fixture','Content-Type':'application/json'}:{'Content-Type':'application/json'},body:JSON.stringify({organizationId:id,requestId:'fixture-request-id-123456789',participation:'individual'})});
  try{
-  globalThis.fetch=async()=>Response.json(ctx([org('a')]));
+  globalThis.fetch=async()=>Response.json(ctx([{id:'a',name:'AnnA One',role:'master'}],true));
   assert.equal((await worker.fetch(req('a',false),env)).status,401);
   assert.equal((await worker.fetch(req('b'),env)).status,403);assert.equal(called,0);
-  assert.equal((await worker.fetch(req('a'),env)).status,200);assert.equal(called,1);
+  assert.equal((await worker.fetch(req('a'),env)).status,201);assert.equal(called,1);
  }finally{globalThis.fetch=original}
 });
