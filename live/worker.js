@@ -40,8 +40,9 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('Origin'),reply=(r)=>cors(request,r);
  if(origin&&origin!==ORIGIN)return reply(err('Origem não autorizada',403));
  if(request.method==='OPTIONS')return reply(new Response(null,{status:origin===ORIGIN?204:403}));
- if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
+ if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
  if(!env.SESSIONS)return reply(err('Servidor indisponível',503));
+ if(url.pathname.startsWith('/games/'))return reply(await gameGateway(request,env,url.pathname));
  if(url.pathname==='/sessions'&&request.method==='POST'){
   let input;try{input=await body(request,4096)}catch{return reply(err('Requisição inválida'))}
   if(!nonceOK(input?.requestId)||!['individual','team'].includes(input?.participation))return reply(err('Configuração inválida'));
@@ -147,6 +148,7 @@ export class EduPlayRoom{
  async clock(){if(!this.room)return;const next=advanceClock(this.room);if(next!==this.room){await this.save(next);this.broadcast()}}
  async fetch(request){return this.serial(async()=>{
   const action=new URL(request.url).pathname;
+  if(action.startsWith('/games/')){if(this.room||this.legacy)return err('Objeto de sala reservado',409);return gameStorage(this.state.storage,action.slice(7),await request.json());}
   if(action==='/init'){
    const input=await request.json();if(this.legacy)return err('PIN reservado',409);
    if(this.room){if(owner(this.room,input.actor)&&this.room.requestId===input.requestId&&this.room.participation===input.participation&&this.room.simulation===Boolean(input.simulation)&&!expired(this.room))return json({pin:this.room.pin,simulation:this.room.simulation,reused:true});return err('PIN reservado',409)}
@@ -183,4 +185,109 @@ export class EduPlayRoom{
  async webSocketClose(ws){return this.serial(async()=>{try{ws.close()}catch{}if(this.room)this.broadcast(true)})}
  async webSocketError(ws){return this.webSocketClose(ws)}
  async alarm(){return this.serial(()=>this.clock())}
+}
+
+// Interactive Games: private pilot directory in a separate named SQLite DO.
+// The existing room namespace, room storage keys, class and migration stay intact.
+const GAME_PATHS=['read','sync','publish','list','revoke','open'];
+const GAME_FORMAT='anna-eduplay-interactive-v1',GAME_TYPES=['association','memory','classification'];
+const gameToken=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const gameId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
+const sameGame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function gameText(x,max,optional=false){if(optional&&(x===undefined||x===null||x===''))return '';if(typeof x!=='string'||!x.trim()||x.trim().length>max)throw Error('Texto inválido');return x.trim()}
+const uniqueGame=xs=>new Set(xs.map(x=>x.normalize('NFKC').trim().toLocaleLowerCase('pt-BR'))).size===xs.length;
+export function sanitizeGame(x){
+ if(!x||x.format!==GAME_FORMAT||!GAME_TYPES.includes(x.type))throw Error('Formato inválido');
+ const type=x.type,title=gameText(x.title,80),instructions=gameText(x.instructions,240),subject=gameText(x.subject,60,true),grade=gameText(x.grade,40,true);
+ if(!Array.isArray(x.entries)||x.entries.length<2||x.entries.length>(type==='classification'?20:12))throw Error('Itens inválidos');
+ const entries=x.entries.map(e=>({left:gameText(e?.left,80),right:gameText(e?.right,80)}));
+ const groups=[...new Set(entries.map(e=>e.right))];
+ if(!uniqueGame(entries.map(e=>e.left))||(type==='classification'?groups.length<2||groups.length>8||!uniqueGame(groups):!uniqueGame(entries.map(e=>e.right))))throw Error('Correspondências inválidas');
+ return {format:GAME_FORMAT,type,title,instructions,subject,grade,entries};
+}
+const gameDate=x=>typeof x==='string'&&x.length<=30&&Number.isFinite(Date.parse(x));
+function gameRecord(x){
+ if(!gameId(x?.id)||!Number.isSafeInteger(x.version)||x.version<1||x.version>100000||!gameDate(x.createdAt)||!gameDate(x.updatedAt)||!(x.archivedAt===null||gameDate(x.archivedAt)))throw Error('Registro inválido');
+ return {...sanitizeGame(x),id:x.id,version:x.version,createdAt:x.createdAt,updatedAt:x.updatedAt,archivedAt:x.archivedAt};
+}
+function gameRecords(xs){if(!Array.isArray(xs)||xs.length>200)throw Error('Limite de 200 jogos');const result=xs.map(gameRecord);if(new Set(result.map(x=>x.id)).size!==result.length)throw Error('Identificador duplicado');return result.sort((a,b)=>a.id.localeCompare(b.id))}
+async function gameGateway(request,env,path){
+ const action=path.slice(7);
+ if(!GAME_PATHS.includes(action))return err('Rota não encontrada',404);
+ if(request.method!=='POST')return err('Método não permitido',405);
+ let input;try{input=await body(request,action==='sync'?2000000:8192)}catch{return err('Requisição inválida')}
+ if(!input||typeof input!=='object'||Array.isArray(input))return err('Requisição inválida');
+ let actor;
+ if(action!=='open'){
+  if(!env.CENTRAL_AUTH)return err('Portal indisponível',503);
+  actor=await authorizeHost(request.headers.get('Authorization'),input.organizationId,env);if(actor.error)return err(actor.error,actor.status);
+ }
+ try{
+  const stub=env.SESSIONS.get(env.SESSIONS.idFromName('interactive-games-pilot-v1'));
+  return await internal(stub,'games/'+action,{input,actor});
+ }catch{return err('Resultado incerto. Confira a nuvem antes de repetir.',503)}
+}
+async function gameLibrary(storage,key){
+ const meta=await storage.get(key+':meta');
+ if(!meta)return {revision:0,records:[]};
+ const records=[];
+ for(let i=0;i<meta.chunks;i++)records.push(...await storage.get(key+':'+i));
+ return {revision:meta.revision,records:gameRecords(records)};
+}
+async function gameSave(storage,key,revision,records){
+ // Chunked values stay well below the SQLite value limit. Atomic multikey put.
+ const chunks=[];let part=[];
+ for(const r of records){if(part.length&&new TextEncoder().encode(JSON.stringify([...part,r])).length>64000){chunks.push(part);part=[]}part.push(r)}
+ if(part.length)chunks.push(part);
+ const writes={[key+':meta']:{revision,chunks:chunks.length}};chunks.forEach((x,i)=>writes[key+':'+i]=x);
+ await storage.put(writes);
+}
+function pubView(p,digest,now){return {id:digest,gameId:p.gameId,version:p.version,title:p.activity.title,createdAt:p.createdAt,expiresAt:p.expiresAt,revokedAt:p.revokedAt,status:p.revokedAt?'revoked':now>=p.expiresAt?'expired':'active'}}
+const gamePublic=(p,now)=>p&&!p.revokedAt&&now<p.expiresAt;
+export async function gameStorage(storage,action,{actor,input},now=Date.now()){
+ if(!input||!GAME_PATHS.includes(action))return err('Requisição inválida');
+ if(action==='open'){
+  if(!gameToken(input.token))return err('Link inválido ou indisponível',404);
+  const p=await storage.get('games:pub:'+await hash(input.token));
+  if(!gamePublic(p,now))return err('Link expirado, revogado ou indisponível',404);
+  return json({activity:sanitizeGame(p.activity),expiresAt:p.expiresAt});
+ }
+ if(!actor||!actor.userId||!actor.organizationId||!['master','teacher','institution_admin','manager'].includes(actor.role))return err('Não autorizado',403);
+ const key='games:lib:'+await hash(JSON.stringify([actor.organizationId,actor.userId]));
+ // Direct internal calls are isolated from public routes; all actor fields come from Portal context.
+ if(action==='read')return json(await gameLibrary(storage,key));
+ if(action==='sync'){
+  let records;try{records=gameRecords(input.records)}catch(e){return err(e.message)}
+  const old=await gameLibrary(storage,key);
+  if(sameGame(old.records,records))return json(old);
+  if(input.revision!==old.revision)return err('Versão da nuvem alterada. Sincronize novamente.',409);
+  for(const record of old.records){
+   const next=records.find(x=>x.id===record.id);
+   if(!next||next.createdAt!==record.createdAt||next.version<record.version||next.version===record.version&&!sameGame(record,next))return err('Conflito de versão. Nenhum jogo foi substituído.',409);
+  }
+  await gameSave(storage,key,old.revision+1,records);return json({revision:old.revision+1,records});
+ }
+ if(action==='publish'){
+  if(!gameToken(input.token)||!gameId(input.id)||!Number.isSafeInteger(input.version)||![1,7,30].includes(input.days))return err('Publicação inválida');
+  const digest=await hash(input.token),pubKey='games:pub:'+digest,prior=await storage.get(pubKey);
+  if(prior)return prior.owner===actor.userId&&prior.org===actor.organizationId&&prior.gameId===input.id&&prior.version===input.version&&gamePublic(prior,now)?json(pubView(prior,digest,now)):err('Identificador indisponível',409);
+  const lib=await gameLibrary(storage,key),record=lib.records.find(x=>x.id===input.id);
+  if(!record||record.archivedAt||record.version!==input.version)return err('Sincronize a versão ativa antes de publicar.',409);
+  const p={owner:actor.userId,org:actor.organizationId,gameId:record.id,version:record.version,activity:sanitizeGame(record),createdAt:now,expiresAt:now+input.days*86400000,revokedAt:null};
+  await storage.put(pubKey,p);return json(pubView(p,digest,now),201);
+ }
+ if(action==='revoke'){
+  if(!gameToken(input.id))return err('Publicação inválida');
+  const pubKey='games:pub:'+input.id,p=await storage.get(pubKey);
+  if(!p||p.org!==actor.organizationId||!actor.master&&p.owner!==actor.userId)return err('Publicação não encontrada',404);
+  if(!p.revokedAt){p.revokedAt=now;await storage.put(pubKey,p)}
+  return json(pubView(p,input.id,now));
+ }
+ if(action==='list'){
+  const start=typeof input.cursor==='string'&&/^games:pub:[a-f0-9]{64}$/.test(input.cursor)?input.cursor:undefined;
+  const items=await storage.list({prefix:'games:pub:',limit:100,...(start?{startAfter:start}:{})});
+  const publications=[...items].filter(([,p])=>p.org===actor.organizationId&&(actor.master||p.owner===actor.userId)).map(([k,p])=>pubView(p,k.slice(10),now));
+  return json({publications,cursor:items.size===100?[...items.keys()].at(-1):null});
+ }
+ return err('Rota não encontrada',404);
 }
