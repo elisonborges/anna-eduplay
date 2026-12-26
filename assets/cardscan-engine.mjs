@@ -18,16 +18,32 @@ export function newSession(quiz,count,{simulation=false,id=crypto.randomUUID(),n
  const q=quizSnapshot(quiz);
  return {format:'anna-cardscan-session-v1',id,revision:1,quiz:q,count,simulation:!!simulation,createdAt:now,updatedAt:now,finishedAt:null,index:0,answers:q.questions.map(()=>({}))};
 }
+function validAnswer(v,count,simulation){return v&&typeof v==='object'&&(v.choice===null||asInt(v.choice,0,count-1))&&['manual','camera','image','simulation'].includes(v.source)&&(v.source!=='simulation'||simulation)&&Number.isFinite(Date.parse(v.at))}
 export function validateSession(r){
- if(!r||r.format!=='anna-cardscan-session-v1'||typeof r.id!=='string'||!r.id||!asInt(r.count,1,MAX_CARDS)||!Number.isSafeInteger(r.revision)||r.revision<1||!Array.isArray(r.answers))throw Error('Sessão inválida. Preserve o backup.');
+ if(!r||r.format!=='anna-cardscan-session-v1'||typeof r.id!=='string'||!r.id||r.id.length>100||typeof r.simulation!=='boolean'||!asInt(r.count,1,MAX_CARDS)||!Number.isSafeInteger(r.revision)||r.revision<1||!Array.isArray(r.answers))throw Error('Sessão inválida. Preserve o backup.');
  const quiz=quizSnapshot(r.quiz);
- if(!asInt(r.index,0,quiz.questions.length)||r.answers.length!==quiz.questions.length||Boolean(r.finishedAt)!==(r.index===quiz.questions.length)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt)))throw Error('Sessão inválida. Preserve o backup.');
+ if(!asInt(r.index,0,quiz.questions.length)||r.answers.length!==quiz.questions.length||Boolean(r.finishedAt)!==(r.index===quiz.questions.length)||!Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||!(r.finishedAt===null||Number.isFinite(Date.parse(r.finishedAt))))throw Error('Sessão inválida. Preserve o backup.');
  for(let i=0;i<r.answers.length;i++){
-  const a=r.answers[i];if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Respostas inválidas.');
-  for(const [k,v] of Object.entries(a)){if(!/^[1-9]\d{0,2}$/.test(k)||!asInt(Number(k),1,r.count)||!v||!(v.choice===null||asInt(v.choice,0,quiz.questions[i].options.length-1))||!['manual','camera','image','simulation'].includes(v.source)||!Array.isArray(v.history)||v.history.length>20)throw Error('Resposta inválida.')}
+  const a=r.answers[i];if(!a||typeof a!=='object'||Array.isArray(a)||i>r.index&&Object.keys(a).length)throw Error('Respostas inválidas.');
+  for(const [k,v] of Object.entries(a)){if(!/^[1-9]\d{0,2}$/.test(k)||!asInt(Number(k),1,r.count)||!v||!(v.choice===null||asInt(v.choice,0,quiz.questions[i].options.length-1))||!['manual','camera','image','simulation'].includes(v.source)||!Array.isArray(v.history)||v.history.length>20||!validAnswer(v,quiz.questions[i].options.length,r.simulation)||v.history.some(h=>!validAnswer(h,quiz.questions[i].options.length,r.simulation)))throw Error('Resposta inválida.')}
  }return r;
 }
 export function sessions(vault){const list=vault.read().cardscanRuns??[];if(!Array.isArray(list)||list.length>MAX_SESSIONS||new Set(list.map(x=>x?.id)).size!==list.length)throw Error('Histórico inválido. Preserve o backup.');return list.map(validateSession)}
+export function cleanSession(input){
+ const r=validateSession(input);
+ const answer=v=>({choice:v.choice,source:v.source,at:v.at});
+ return {format:r.format,id:r.id,revision:r.revision,quiz:quizSnapshot(r.quiz),count:r.count,simulation:r.simulation,createdAt:r.createdAt,updatedAt:r.updatedAt,finishedAt:r.finishedAt,index:r.index,answers:r.answers.map(a=>Object.fromEntries(Object.entries(a).map(([k,v])=>[k,{...answer(v),history:v.history.map(answer)}])))};
+}
+export function restoreSessions(vault,data){
+ if(data?.format!=='anna-cardscan-backup-v1'||!Array.isArray(data.sessions)||data.sessions.length>MAX_SESSIONS)throw Error('Backup CardScan inválido.');
+ const incoming=data.sessions.map(cleanSession);
+ if(new Set(incoming.map(x=>x.id)).size!==incoming.length)throw Error('Backup contém IDs duplicados.');
+ const old=vault.read(),existing=sessions(vault),byId=new Map(existing.map(x=>[x.id,x]));let added=0;
+ for(const r of incoming){const prior=byId.get(r.id);if(prior){if(JSON.stringify(cleanSession(prior))!==JSON.stringify(r))throw Error('Versão diferente da sessão existente. Nenhum dado foi substituído.');continue}byId.set(r.id,r);added++}
+ if(byId.size>MAX_SESSIONS)throw Error('Limite de sessões atingido. Nenhum dado foi importado.');
+ if(added)vault.replace({cardscanRuns:[...byId.values()]},old.revision);
+ return added;
+}
 export function createSession(vault,quiz,count,options={}){
  const old=vault.read(),list=sessions(vault);if(list.length>=MAX_SESSIONS)throw Error('Limite de sessões locais atingido. Exporte o histórico.');
  const run=newSession(quiz,count,options);if(list.some(x=>x.id===run.id))throw Error('Identificador reutilizado.');
