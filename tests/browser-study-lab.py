@@ -49,6 +49,12 @@ try:
         page.locator('#slSources').get_by_label('Reutilizar quiz, aula ou questão').select_option(label='Aula · QA aula de origem')
         assert page.locator('#slRows .ml-editor-step').count()==6
         page.locator('#slSave').click();page.locator('#slLibrary').get_by_text('Baralho QA de programação',exact=True).wait_for()
+        with page.expect_download() as exported:
+            page.locator('#slLibrary').get_by_role('button',name='Pacote offline',exact=True).click()
+        with open(exported.value.path(),encoding='utf-8') as f: package=json.load(f)
+        assert package['format']=='anna-eduplay-offline-v1' and package['type']=='study' and len(package['content']['cards'])==6
+        assert 'id' not in package['content'] and 'organizationId' not in package['content']
+
         page.locator('#slLibrary').get_by_role('button',name='Prévia do baralho').click();page.locator('#slPreviewBody').get_by_role('button',name='Revisar cartões de hoje').wait_for();page.locator('#slClosePreview').click()
         for width in [390,768,1024,1440,1600]:
             page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth+1'),f'Overflow {width}'

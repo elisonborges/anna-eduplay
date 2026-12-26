@@ -32,7 +32,7 @@ export function mountLesson(root,input,{saved,onProgress=()=>{},verify=async()=>
   }else if(slide.type==='quiz'){
    let qIndex=0,attempts=0;const wrap=el('div',undefined,'ig-card'),hint=el('p','','ig-status');hint.setAttribute('role','status');
    function question(){wrap.replaceChildren();if(qIndex===slide.quiz.questions.length){wrap.append(el('p','Verificação concluída · '+attempts+' tentativa(s).','ig-feedback'));enable();return}
-    const q=slide.quiz.questions[qIndex];wrap.append(el('strong','Pergunta '+(qIndex+1)+' de '+slide.quiz.questions.length),el('h3',q.prompt));const choices=el('div',undefined,'ml-quiz-choices');q.options.forEach((a,i)=>choices.append(btn('ABCD'[i]+'. '+a,()=>{attempts++;if(i===q.correct){hint.textContent='Correto!';qIndex++;question()}else hint.textContent='Ainda não. Reflita e tente novamente.'},true)));wrap.append(choices,hint);
+    const q=slide.quiz.questions[qIndex];wrap.append(el('strong','Pergunta '+(qIndex+1)+' de '+slide.quiz.questions.length),el('h3',q.prompt));const choices=el('div',undefined,'ml-quiz-choices');q.options.forEach((a,i)=>choices.append(btn('ABCD'[i]+'. '+a,()=>{attempts++;if(i===q.correct){hint.textContent='Correto!';qIndex++;question();if(qIndex===slide.quiz.questions.length)next.focus();else wrap.querySelector('button')?.focus()}else hint.textContent='Ainda não. Reflita e tente novamente.'},true)));wrap.append(choices,hint);
    }question();body.append(wrap);
   }else{
    const gameRoot=el('div');body.append(gameRoot);const game=mountGame(gameRoot,slide.game,{preview});gameRoot.addEventListener('click',()=>{if(generation===epoch&&game.getState().finished)enable()});

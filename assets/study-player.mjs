@@ -11,7 +11,7 @@ export function mountStudy(root,input,{saved,onProgress=()=>{},verify=async()=>t
  }
  async function attempt(fn){
   if(busy||disposed)return;busy=true;const epoch=generation;message.textContent='Conferindo acesso…';message.classList.remove('ig-error');
-  try{await verify();if(disposed||epoch!==generation)return;fn();render()}catch(e){if(!disposed){message.textContent=e.message;message.classList.add('ig-error')}}finally{busy=false}
+  try{await verify();if(disposed||epoch!==generation)return;fn();render();const h=body.querySelector("h3");if(h){h.tabIndex=-1;h.focus()}}catch(e){if(!disposed){message.textContent=e.message;message.classList.add('ig-error')}}finally{busy=false}
  }
  function commit(next){if(!preview)onProgress(next);progress=next}
  function start(newMode){void attempt(()=>{mode=newMode;queue=newMode==='review'?dueCards(study,progress,today()):study.cards.map((_,i)=>i);position=0})}
@@ -32,11 +32,11 @@ export function mountStudy(root,input,{saved,onProgress=()=>{},verify=async()=>t
   function feedback(correct,answer){reveal.replaceChildren(el('strong',correct===null?'Resposta':correct?'Resposta correta!':'Vamos revisar.'),el('p',answer,'sl-answer-text'));if(card.explanation)reveal.append(el('p',card.explanation,'ig-muted'));body.append(reveal)}
   if(card.type==='flash'){
    body.append(el('p','Tente lembrar antes de revelar.','ig-muted'));
-   const show=btn('Revelar resposta',()=>{if(epoch!==generation)return;show.disabled=true;feedback(null,card.answer);buttons.replaceChildren(btn('Preciso revisar',()=>rated(false),true),btn('Lembrei',()=>rated(true)));body.append(buttons)});
+   const show=btn('Revelar resposta',()=>{if(epoch!==generation)return;show.disabled=true;feedback(null,card.answer);buttons.replaceChildren(btn('Preciso revisar',()=>rated(false),true),btn('Lembrei',()=>rated(true)));body.append(buttons);buttons.querySelector("button")?.focus()});
    body.append(show);
   }else{
    const options=el('div',undefined,'sl-choice-grid');let selected=null;
-   card.options.forEach((option,i)=>options.append(btn('ABCD'[i]+'. '+option,()=>{if(selected!==null||epoch!==generation)return;selected=i;for(const b of options.querySelectorAll('button'))b.disabled=true;feedback(i===card.correct,card.options[card.correct]);buttons.append(btn('Registrar e avançar',()=>rated(selected===card.correct)));body.append(buttons)},true)));body.append(options);
+   card.options.forEach((option,i)=>options.append(btn('ABCD'[i]+'. '+option,()=>{if(selected!==null||epoch!==generation)return;selected=i;for(const b of options.querySelectorAll('button'))b.disabled=true;feedback(i===card.correct,card.options[card.correct]);buttons.append(btn('Registrar e avançar',()=>rated(selected===card.correct)));body.append(buttons);buttons.querySelector("button")?.focus()},true)));body.append(options);
   }
  }
  render();return {getProgress:()=>structuredClone(progress),dispose(){disposed=true;generation++;root.replaceChildren()}};

@@ -1,3 +1,4 @@
+import {downloadOffline} from "./offline-content.mjs?v=14";
 import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed,DEMO,TYPES,normalizeActivity,readGames,saveGame,setArchived,copyActivity,importGames,shareFragment} from './interactive-games.mjs?v=8';
 import {mountGame} from './interactive-player.mjs?v=8';
@@ -92,7 +93,7 @@ export function initInteractiveStudio(root,authorize){
    info.append(title,make('p',[TYPES[game.type],game.grade||'Sem série',game.entries.length+' item(ns)','v'+game.version,stamp].join(' · '),'ig-muted'));
    const actions=make('div',undefined,'ig-actions');
    if(!game.archivedAt){
-    const publishButton=button('Publicar link',()=>{const days=Number($('igDays').value);if(confirm('Publicar o jogo por '+days+' dia(s)? O link pode ser encaminhado; não inclua informações pessoais.'))void execute(c=>publish(c,game,days))});publishButton.dataset.igCloud='';publishButton.disabled=busy||!cloudReady;actions.append(button('Editar',safe(()=>showEditor(game,game.id,game.version))),button('Prévia',safe(()=>showPreview(game))),publishButton,button('Gerar link de teste',safe(()=>makeShare(game))));
+    const publishButton=button('Publicar link',()=>{const days=Number($('igDays').value);if(confirm('Publicar o jogo por '+days+' dia(s)? O link pode ser encaminhado; não inclua informações pessoais.'))void execute(c=>publish(c,game,days))});publishButton.dataset.igCloud='';publishButton.disabled=busy||!cloudReady;actions.append(button('Editar',safe(()=>showEditor(game,game.id,game.version))),button('Prévia',safe(()=>showPreview(game))),publishButton,button('Gerar link de teste',safe(()=>makeShare(game))),button('Pacote offline',safe(()=>{if(downloadOffline('game',game))notify('Pacote offline preparado.')})));
    }
    actions.append(button('Duplicar',safe(()=>{const copy=copyActivity(vault,game.id);renderList();notify('Cópia criada: '+copy.title)})),button(game.archivedAt?'Reativar':'Arquivar',safe(()=>{setArchived(vault,game.id,!game.archivedAt,{version:game.version});renderList();hideOutputs();notify(game.archivedAt?'Atividade reativada.':'Atividade arquivada; histórico preservado. Cópias previamente compartilhadas permanecem válidas.')})));
    row.append(info,actions);list.append(row);
