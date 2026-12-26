@@ -419,8 +419,12 @@ const status=document.getElementById('authStatus');
 const picker=document.createElement('select');picker.id='eduplayOrganization';
 const portal='https://annaone.com.br/app/login-neon.html';
 function notice(title,description,login=false){status.replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=description;status.append(h,p);if(login){const a=document.createElement('a');a.href=portal;a.textContent='Entrar no Portal AnnA One →';status.append(a)}}
+const studioAnchors=new Set(['cardScan','interactiveGames','missionLab','interactiveLessons','studyLab','gamelab']);
+let pendingAnchor=location.hash.slice(1);
+window.addEventListener('hashchange',()=>{pendingAnchor=location.hash.slice(1);if(document.documentElement.dataset.annaAuth==='verified')revealStudioAnchor()});
+function revealStudioAnchor(){if(!studioAnchors.has(pendingAnchor))return;const target=document.getElementById(pendingAnchor);if(!target||target.hidden||!target.getClientRects().length)return;pendingAnchor='';target.scrollIntoView({block:'start',behavior:'instant'})}
 const access=createPortalAccess({onChange(choices,id,identity){window.dispatchEvent(new CustomEvent("eduplay-library-scope",{detail:identity}));interactive.setScope(identity,choices);cardScan.setScope(identity,choices);missionStudio.setScope(identity,choices);lessonStudio.setScope(identity,choices);studyStudio.setScope(identity,choices);scope.render(choices,id);if(id)notice('GameLab autorizado','Seu acervo local está separado por conta e organização.');else if(choices.length)notice('Escolha a organização','Use apenas uma organização liberada no Portal.');else notice('Verificando acesso','Aguarde a confirmação do Portal.')}});
-const scope=bindScope({access,select:picker,status,apply(allowed){document.documentElement.dataset.annaAuth=allowed?'verified':'blocked'}});
+const scope=bindScope({access,select:picker,status,apply(allowed){document.documentElement.dataset.annaAuth=allowed?'verified':'blocked';if(allowed)requestAnimationFrame(revealStudioAnchor)}});
 picker.addEventListener('change',()=>access.select(picker.value));
 window.annaEduplayLibraryRequest=(org,method,payload)=>cloudLibrary({authorize:id=>access.authorize(id),organizationId:org,method,payload});
 async function refresh(){try{const r=await access.refresh();if(!r.choices.length)notice('Acesso não autorizado','Nenhuma organização com EduPlay liberado para esta conta.',true)}catch{notice('Acesso não confirmado','Entre pelo Portal AnnA One ou atualize a página. O estúdio permanece bloqueado.',true)}}

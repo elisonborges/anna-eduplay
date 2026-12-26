@@ -29,7 +29,7 @@ try:
    page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
    q=lambda title,id:dict(title=title,id=id,subject='Ciências',questions=[dict(prompt='Animal?',options=['Gato','Pedra','Sol','Copo'],correct=0,type='multiple',difficulty='medium',timeLimit=45,pointsMultiplier=2)])
    old=q('Existente','old');new=q('Importado','new')
-   page.goto(origin+'/gamelab/professor/');assert page.locator('#gamelab').is_hidden()
+   page.goto(origin+'/gamelab/professor/#cardScan');assert page.locator('#gamelab').is_hidden();assert page.locator('#cardScan').is_hidden()
    page.evaluate('q=>localStorage.setItem("anna-eduplay-quizzes-v1", JSON.stringify([q]))',old)
    signed_in['yes']=True
    page.reload()
@@ -38,6 +38,8 @@ try:
    assert page.locator('#gamelab').is_hidden()
    page.locator('#eduplayOrganization').select_option('fixture-a')
    page.locator('#gamelab').wait_for(state='visible')
+   page.wait_for_function('Math.abs(document.querySelector("#cardScan").getBoundingClientRect().top)<100')
+   assert page.locator('#cardScan').is_visible()
    data={'name':'quizzes.json','mimeType':'application/json','buffer':json.dumps({'quizzes':[new]}).encode()}
    assert page.locator('#quizList').get_by_text('Existente').count()==0
    page.locator('#importQuizzes').set_input_files(data)
