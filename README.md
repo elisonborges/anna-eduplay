@@ -1,5 +1,9 @@
 # AnnA EduPlay — desenvolvimento
 
+## Linha de base de 26/12/2026
+
+Consulte [Etapa 1: diagnóstico e preservação](docs/etapa-01-diagnostico.md) para o estado verificado e a sequência de evolução. Os registros históricos de branches abaixo não são comprovação de implantação atual. GameLab e Quiz Arena compartilham importação aditiva; o acervo local não é substituído.
+
 ## Estado da branch `dev/gamelab-editor-v03`
 
 Protótipo incremental de AnnA GameLab e Quiz Arena. A branch **não está publicada em produção**.
