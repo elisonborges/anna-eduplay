@@ -1,4 +1,8 @@
-# AnnA EduPlay — desenvolvimento
+# AnnA EduPlay — piloto AnnA One
+
+## Situação atual — etapa 15
+
+[Homologação técnica e matriz operacional](docs/etapa-15-homologacao.md). Seis núcleos, Stop Arena, GameLab, Classroom e prática offline em piloto. Acesso institucional exclusivamente por autorização do Portal. Testes físicos e aceite da escola ainda pendentes.
 
 ## Linha de base de 26/12/2026
 
