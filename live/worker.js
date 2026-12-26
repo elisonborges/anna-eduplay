@@ -1,6 +1,6 @@
 // AnnA EduPlay Live — v0.6.0. The existing SQLite Durable Object namespace is preserved.
 const ORIGIN='https://eduplay.annaone.com.br', AUTH='https://anna-one-auditoria.elisonborg.workers.dev/v1/eduplay/context';
-const VERSION='0.6.0', MAX_PLAYERS=100, ROOM_LIFE=3*60*60*1000,TICKET_LIFE=120000;
+const VERSION='0.6.0', AUTH_REVISION='r1', MAX_PLAYERS=100, ROOM_LIFE=3*60*60*1000,TICKET_LIFE=120000;
 const TIMES=[10,15,20,30,45,60,90,120],MULT=[1,2,3], AVATARS=['😀','😎','🤖','🦊','🐱','🐼','🦁','🐸','🚀','⭐','🦄','🐙'];
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const err=(error,status=400)=>json({error},status);
@@ -11,9 +11,21 @@ const clean=s=>typeof s==='string'?s.trim().replace(/[<>\x00-\x1f]/g,'').slice(0
 async function hash(value){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 const makeToken=()=>crypto.randomUUID()+crypto.randomUUID();
 async function body(request,max=160000){if(!request.headers.get('Content-Type')?.startsWith('application/json'))throw Error('JSON obrigatório');if(Number(request.headers.get('Content-Length'))>max)throw Error('Arquivo muito grande');const reader=request.body?.getReader();if(!reader)throw Error('Corpo ausente');const decoder=new TextDecoder('utf-8',{fatal:true});let text='',count=0;while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>max){await reader.cancel();throw Error('Arquivo muito grande')}text+=decoder.decode(value,{stream:true})}text+=decoder.decode();return JSON.parse(text)}
-export async function authorizeHost(bearer,organizationId,env={},fetcher=env.CENTRAL_AUTH?env.CENTRAL_AUTH.fetch.bind(env.CENTRAL_AUTH):fetch){
+export async function authorizeHost(bearer,organizationId,env={},fetcher){
  if(!bearer?.startsWith('Bearer ')||typeof organizationId!=='string'||!organizationId)return {error:'Login central necessário',status:401};
- let res,context;try{res=await fetcher(AUTH,{headers:{Authorization:bearer,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(12000)});if(!res.ok)return {error:res.status===401||res.status===403?'Acesso não autorizado':'Portal indisponível',status:res.status===401||res.status===403?403:503};context=await res.json()}catch{return {error:'Portal indisponível',status:503}}
+ let res,context;
+ try{
+  // A service Fetcher receives a Request directly, without an external signal or bound method.
+  // Do not retry via a public route after the private service has failed.
+  const request=new Request(AUTH,{method:'GET',headers:{Authorization:bearer,Accept:'application/json',Origin:ORIGIN},redirect:'manual'});
+  res=fetcher?await fetcher(request):env.CENTRAL_AUTH?await env.CENTRAL_AUTH.fetch(request):await fetch(request);
+ }catch{console.warn('eduplay_auth_transport_failed',env.CENTRAL_AUTH?'service':'public');return {error:'Portal indisponível',status:503}}
+ if(!res.ok){
+  if(res.status===401||res.status===403)return {error:'Acesso não autorizado',status:403};
+  console.warn('eduplay_auth_upstream_status',res.status);
+  return {error:'Portal indisponível',status:503};
+ }
+ try{context=await res.json()}catch{console.warn('eduplay_auth_invalid_response');return {error:'Portal indisponível',status:503}}
  if(context?.authenticated!==true||context.scope!=='eduplay-context-v1'||typeof context.user_id!=='string'||!Array.isArray(context.institutions))return {error:'Acesso não autorizado',status:403};
  const i=context.institutions.find(x=>x.id===organizationId&&['master','teacher','institution_admin','manager'].includes(x.role));
  if(!i)return {error:'Organização não autorizada',status:403};
@@ -28,7 +40,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('Origin'),reply=(r)=>cors(request,r);
  if(origin&&origin!==ORIGIN)return reply(err('Origem não autorizada',403));
  if(request.method==='OPTIONS')return reply(new Response(null,{status:origin===ORIGIN?204:403}));
- if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
+ if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
  if(!env.SESSIONS)return reply(err('Servidor indisponível',503));
  if(url.pathname==='/sessions'&&request.method==='POST'){
   let input;try{input=await body(request,4096)}catch{return reply(err('Requisição inválida'))}
