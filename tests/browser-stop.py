@@ -27,8 +27,9 @@ try:
             session={'code':host['room']['code'],'token':host['token']}
             page.evaluate("(value)=>sessionStorage.setItem('anna.stoparena.lan.session',JSON.stringify(value))",session)
             page.reload()
-            page.get_by_text('Sala QA',exact=True).wait_for()
-            assert '2 de 6 participantes' in page.locator('body').inner_text()
+            page.locator('#onlineRoom').wait_for(state='visible',timeout=10000)
+            assert 'Sala QA' in page.locator('#onlineRoom').inner_text()
+            assert '2/6 participantes' in page.locator('body').inner_text()
             assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth+1'), f'lobby overflow {width}'
             context.close()
         browser.close()
