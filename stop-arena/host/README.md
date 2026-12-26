@@ -46,3 +46,7 @@ O teste abre o servidor em `127.0.0.1`, cria sala, conecta dois participantes, p
 - `../online/index.html` — interface compartilhada entre LAN e internet; flag `STOP_ARENA_LAN` impede chamadas à nuvem quando servida pelo host.
 
 **Importante:** a opção Multiplayer Local no site público abre instruções de instalação. Não tenta criar uma sala LAN no Cloudflare.
+
+## Etapa 7 — atualização do motor LAN
+
+Mantém seis participantes e início imediato da rodada local, mas agora o placar individual, a revanche, a conferência manual, o isolamento de respostas até o STOP e a proteção contra envios de rodada anterior acompanham o motor online. O anfitrião deve manter a aplicação ligada; nenhuma mudança foi feita na forma de instalação ou na persistência em memória. O teste de rede em dispositivos reais continua necessário.
