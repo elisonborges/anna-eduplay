@@ -1,3 +1,4 @@
+import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed,readGames,normalizeActivity} from './interactive-games.mjs?v=8';
 import {LESSON_FORMAT,DEMO_LESSON,missionQuiz,normalizeLesson,readLessons,saveLesson,archiveLesson,importLessons} from './lesson-engine.mjs?v=11';
 import {mountLesson} from './lesson-player.mjs?v=11';
@@ -81,6 +82,7 @@ export function initLessonStudio(root,authorize){
  $('ilCheck').onclick=()=>void checkCloud();$('ilSync').onclick=()=>void execute(async c=>{await sync(c);if(c.active())notify('Aulas sincronizadas; outros acervos preservados.')});
  $('ilResolve').onclick=()=>{if(confirm('Preservar versões conflitantes como novas cópias locais?'))void execute(async c=>{await sync(c,{copyConflicts:true});if(c.active())notify('Versões preservadas em cópias.')})};
  $('ilListPublications').onclick=()=>void execute(c=>listPublications(c));$('ilMore').onclick=()=>void execute(c=>listPublications(c,true));
+ $('ilClassroom').onclick=()=>{if(!current())return;const k=key;shareClassroomResource({url:$('ilShareLink').value,organizationId:identity.organizationId,current:()=>current()&&key===k,onStatus:notify})};
  $('ilCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('ilShareLink').value);notify('Link copiado.')}catch{$('ilShareLink').select();notify('Selecione e copie o link.')}};
  $('ilBackup').onclick=safe(()=>{const blob=new Blob([JSON.stringify({format:'anna-lesson-backup-v1',lessons:readLessons(vault)},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='anna-aulas-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);notify('Backup preparado.')});
  $('ilRestore').onchange=async e=>{const k=key,file=e.target.files?.[0];try{ensure();if(!file)return;if(file.size>2*1024*1024)throw Error('Arquivo acima de 2 MB.');const data=JSON.parse(await file.text());if(k!==key||!current())throw Error('Organização mudou.');notify(importLessons(vault,data)+' aula(s) acrescentada(s).');renderList()}catch(err){if(k===key)notify(err.message,true)}finally{e.target.value=''}};
