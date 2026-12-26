@@ -40,7 +40,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('Origin'),reply=(r)=>cors(request,r);
  if(origin&&origin!==ORIGIN)return reply(err('Origem não autorizada',403));
  if(request.method==='OPTIONS')return reply(new Response(null,{status:origin===ORIGIN?204:403}));
- if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',missionsRevision:'r10',lessonsRevision:'r11',studiesRevision:'r12',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
+ if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',missionsRevision:'r10',lessonsRevision:'r11',studiesRevision:'r12b',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
  if(!env.SESSIONS)return reply(err('Servidor indisponível',503));
  if(url.pathname.startsWith('/games/')||url.pathname.startsWith('/missions/')||url.pathname.startsWith('/lessons/')||url.pathname.startsWith('/studies/'))return reply(await gameGateway(request,env,url.pathname));
  if(url.pathname==='/sessions'&&request.method==='POST'){
@@ -271,7 +271,7 @@ export async function gameStorage(storage,action,{actor,input},now=Date.now(),ki
   await gameSave(storage,key,old.revision+1,records);return json({revision:old.revision+1,records});
  }
  if(action==='publish'){
-  if(!gameToken(input.token)||!gameId(input.id)||!Number.isSafeInteger(input.version)||![1,7,30].includes(input.days))return err('Publicação inválida');
+  if(!gameToken(input.token)||!gameId(input.id)||!Number.isSafeInteger(input.version)||!(kind==='studies'?[1,7,30,90,180,365]:[1,7,30]).includes(input.days))return err('Publicação inválida');
   const digest=await hash(input.token),pubKey=prefix+digest,prior=await storage.get(pubKey);
   if(prior)return prior.owner===actor.userId&&prior.org===actor.organizationId&&prior.gameId===input.id&&prior.version===input.version&&gamePublic(prior,now)?json(pubView(prior,digest,now)):err('Identificador indisponível',409);
   const lib=await gameLibrary(storage,key,recordReader),record=lib.records.find(x=>x.id===input.id);
