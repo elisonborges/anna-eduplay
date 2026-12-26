@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/quiz-import.test.cjs
+      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs
       - run: node stop-arena/host/test-lan.mjs
       - uses: actions/setup-python@v5
         with:

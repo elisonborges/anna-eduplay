@@ -9,7 +9,7 @@ export default {
   if(url.pathname==='/sessions'&&request.method==='POST'){
    // Session creation must be protected by the existing AnnA One authentication gateway.
    // Reject all creation requests until a server-side verifier is configured.
-   const authUrl='https://anna-one-auditoria-homolog.elisonborg.workers.dev/v1/eduplay/authorize';
+   const authUrl='https://anna-one-auditoria.elisonborg.workers.dev/v1/eduplay/context';
    const bearer=request.headers.get('Authorization')||'';
    if(!bearer.startsWith('Bearer '))return Response.json({error:'Unauthorized'},{status:401,headers});
    let check;
@@ -18,8 +18,10 @@ export default {
    if(check.status===401||check.status===403)return Response.json({error:'Unauthorized'},{status:403,headers});
    if(!check.ok)return Response.json({error:'Authorization service unavailable'},{status:503,headers});
    let authorization;try{authorization=await check.json()}catch{return Response.json({error:'Invalid authorization response'},{status:503,headers})}
-   if(authorization?.authorized!==true||!['master','teacher'].includes(authorization.role))return Response.json({error:'Forbidden'},{status:403,headers});
+   if(authorization?.authenticated!==true||authorization.scope!=='eduplay-context-v1'||!Array.isArray(authorization.institutions))return Response.json({error:'Forbidden'},{status:403,headers});
    let input;try{input=await request.json()}catch{return Response.json({error:'Invalid JSON'},{status:400,headers})}
+   const organizationId=input?.organizationId;
+   if(typeof organizationId!=='string'||!authorization.institutions.some(i=>i.id===organizationId&&['master','teacher','institution_admin','manager'].includes(i.role)))return Response.json({error:'Organization not authorized'},{status:403,headers});
    const participation=['individual','team'].includes(input?.participation)?input.participation:'individual';
    for(let attempt=0;attempt<6;attempt++){
     const pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);

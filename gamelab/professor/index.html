@@ -109,7 +109,7 @@ html:not([data-anna-auth="verified"]) #studioDashboard{display:none!important}
 .studio-banner-link:hover{transform:translateY(-2px);box-shadow:0 9px 18px #4320a13d}
 @media(max-width:640px){.studio-banner-image{border-radius:14px}.studio-banner-actions{display:grid;grid-template-columns:1fr 1fr}.studio-banner-link{font-size:12px;padding:9px 8px;text-align:center}}
 @media(prefers-reduced-motion:reduce){.studio-banner-link{transition:none}}
-</style><script defer src="https://annaone.com.br/assets/anna-virtual-widget.js?v=1"></script></head><body><a class="skip" href="#conteudo">Ir ao conteúdo</a><header class="top"><div class="wrap nav"><a class="brand" href="https://annaone.com.br/app/" aria-label="AnnA One"><svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2ae0ef"/><stop offset=".5" stop-color="#087cff"/><stop offset="1" stop-color="#0746e8"/></linearGradient></defs><path d="M71 13Q80-1 89 14L151 128Q157 142 142 145H119Q109 145 103 134L80 89L57 134Q51 145 40 145H17Q2 143 9 129Z" fill="url(#a)"/><path d="M22 112Q55 83 90 100Q71 90 54 108Q40 123 32 139H16Q9 139 11 131Z" fill="#061c72"/><path d="M14 129Q37 93 65 103Q78 107 84 117Q63 107 51 128Q41 145 25 145H15Q5 144 14 129Z" fill="#24c5f7"/></svg><div><strong>AnnA <span>One</span></strong><small>TECNOLOGIA E EDUCAÇÃO JUNTAS</small></div></a><nav class="navlinks"><a href="../../">← EduPlay</a><a href="../">GameLab</a><a href="../../quiz-arena/">Quiz Arena</a><a href="#studioDashboard">Criar atividades</a><a href="#gamelab">Minhas atividades</a></nav></div></header><main id="conteudo"><section class="section wrap studio-banner-wrap" aria-labelledby="studioHeroTitle"><div class="studio-banner-image"><img src="../a_vibrant_colorful_illustrated_web_banner_heade.png" alt="AnnA EduPlay GameLab: professora e robô em um estúdio criativo com módulos de quizzes, jogos, missões e biblioteca" width="2108" height="736" decoding="async" fetchpriority="high"></div><div class="studio-banner-actions"><a href="#studioDashboard" class="studio-banner-link">🎨 Explorar atividades</a><a href="#gamelab" class="studio-banner-link">📚 Minhas atividades</a></div><div id="authStatus" class="auth-state" role="status"><h2>Verificando acesso…</h2><p>Validando sua conta AnnA One.</p></div></section>
+.eduplay-scope-picker{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:10px 0;padding:10px 14px;border:1px solid #c6daf2;border-radius:12px;background:#fff}.eduplay-scope-picker[hidden]{display:none}.eduplay-scope-picker select{width:auto;max-width:100%;min-width:170px}.eduplay-scope-picker span{font-size:13px;color:#47627f}</style><script defer src="https://annaone.com.br/assets/anna-virtual-widget.js?v=1"></script></head><body><a class="skip" href="#conteudo">Ir ao conteúdo</a><header class="top"><div class="wrap nav"><a class="brand" href="https://annaone.com.br/app/" aria-label="AnnA One"><svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2ae0ef"/><stop offset=".5" stop-color="#087cff"/><stop offset="1" stop-color="#0746e8"/></linearGradient></defs><path d="M71 13Q80-1 89 14L151 128Q157 142 142 145H119Q109 145 103 134L80 89L57 134Q51 145 40 145H17Q2 143 9 129Z" fill="url(#a)"/><path d="M22 112Q55 83 90 100Q71 90 54 108Q40 123 32 139H16Q9 139 11 131Z" fill="#061c72"/><path d="M14 129Q37 93 65 103Q78 107 84 117Q63 107 51 128Q41 145 25 145H15Q5 144 14 129Z" fill="#24c5f7"/></svg><div><strong>AnnA <span>One</span></strong><small>TECNOLOGIA E EDUCAÇÃO JUNTAS</small></div></a><nav class="navlinks"><a href="../../">← EduPlay</a><a href="../">GameLab</a><a href="../../quiz-arena/">Quiz Arena</a><a href="#studioDashboard">Criar atividades</a><a href="#gamelab">Minhas atividades</a></nav></div></header><main id="conteudo"><section class="section wrap studio-banner-wrap" aria-labelledby="studioHeroTitle"><div class="studio-banner-image"><img src="../a_vibrant_colorful_illustrated_web_banner_heade.png" alt="AnnA EduPlay GameLab: professora e robô em um estúdio criativo com módulos de quizzes, jogos, missões e biblioteca" width="2108" height="736" decoding="async" fetchpriority="high"></div><div class="studio-banner-actions"><a href="#studioDashboard" class="studio-banner-link">🎨 Explorar atividades</a><a href="#gamelab" class="studio-banner-link">📚 Minhas atividades</a></div><div id="authStatus" class="auth-state" role="status"><h2>Verificando acesso…</h2><p>Validando sua conta AnnA One.</p></div></section>
 <div class="wrap gamelab-workspace-layout">
 <section class="section" id="studioDashboard" aria-labelledby="studioDashboardTitle"><div class="studio-section-heading"><div><p class="eyebrow">Estúdio de autoria</p><h2 id="studioDashboardTitle">O que deseja criar?</h2><p class="muted">Escolha um formato. Os recursos planejados serão disponibilizados gradualmente.</p></div></div><div class="gamelab-type-grid">
 <a class="gamelab-type-card is-ready" href="#gamelab"><span class="gamelab-type-icon">🧠</span><strong>Quiz Arena</strong><span>Quizzes, perguntas e respostas</span><small>Editor disponível →</small></a>
@@ -255,32 +255,14 @@ $('exportQuizzes').onclick=()=>{downloadJson('anna-eduplay-backup.json',{format:
 $('importQuizzes').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('Arquivo acima de 2 MB');const data=JSON.parse(await f.text());const result=AnnaQuizImport.importQuizzes(localStorage,data,()=>crypto.randomUUID());quizzes=result.quizzes;render();alert(result.added+' quiz(zes) importado(s); '+result.skipped+' já existente(s). Nenhum quiz substituído.')}catch(err){alert('Não foi possível importar: '+err.message)}finally{e.target.value=''}};
 $('searchQuizzes').addEventListener('input',render);render()})();
 </script><script type="module">
+import {createPortalAccess,bindScope,observeSession} from '../../assets/portal-access.mjs?v=2';
 const status=document.getElementById('authStatus');
+const picker=document.createElement('select');picker.id='eduplayOrganization';
 const portal='https://annaone.com.br/app/login-neon.html';
-function notice(title,description){status.replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=description;const a=document.createElement('a');a.href=portal;a.textContent='Entrar no Portal AnnA One →';status.append(h,p,a);}
-try{
- const {createAuthClient}=await import('https://esm.sh/@neondatabase/auth@0.5.0-beta?bundle');
- const auth=createAuthClient('https://ep-spring-snow-b6mci3yx.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth');
- const session=await auth.getSession();
- const user=session?.data?.user||session?.data?.session?.user;
- if(!user){notice('Entre com sua conta AnnA One','O acesso ao estúdio requer autenticação.');}
- else{
-   let jwt=session?.data?.session?.access_token;
-   if(typeof jwt!=='string'||jwt.split('.').length!==3){
-     try{const response=await fetch('https://ep-spring-snow-b6mci3yx.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth/token',{credentials:'include',cache:'no-store'});if(response.ok){const data=await response.json();jwt=typeof data==='string'?data:data?.token||data?.data?.token||data?.access_token;}}catch{}
-   }
-   if(typeof jwt!=='string'||jwt.split('.').length!==3)throw Error('token indisponível');
-   // Validação pelo Worker de homologação; acesso negado em caso de falha.
-   const response=await fetch('https://anna-one-auditoria-homolog.elisonborg.workers.dev/v1/eduplay/authorize',{headers:{Authorization:'Bearer '+jwt},cache:'no-store'});
-   if(response.status===401||response.status===403){notice('Acesso não autorizado','Esta conta não possui autorização para o AnnA GameLab.');}
-   else if(!response.ok)throw Error('autorização indisponível');
-   else{
-     const data=await response.json();
-     if(data?.authorized===true&&(data.role==='master'||data.role==='teacher')){
-       document.documentElement.dataset.annaAuth='verified';
-       status.remove();
-     }else notice('Acesso não autorizado','O perfil desta conta não permite utilizar o estúdio.');
-   }
- }
-}catch{notice('Não foi possível validar o acesso','Verifique sua sessão no Portal AnnA One. O estúdio permanece bloqueado até a confirmação das permissões.');}
+function notice(title,description,login=false){status.replaceChildren();const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=description;status.append(h,p);if(login){const a=document.createElement('a');a.href=portal;a.textContent='Entrar no Portal AnnA One →';status.append(a)}}
+const access=createPortalAccess({onChange(choices,id){scope.render(choices,id);if(id)notice('GameLab autorizado','Seu acervo é local neste navegador; não representa um banco institucional.');else if(choices.length)notice('Escolha a organização','Use apenas uma organização liberada no Portal.');else notice('Verificando acesso','Aguarde a confirmação do Portal.')}});
+const scope=bindScope({access,select:picker,status,apply(allowed){document.documentElement.dataset.annaAuth=allowed?'verified':'blocked'}});
+picker.addEventListener('change',()=>access.select(picker.value));
+async function refresh(){try{const r=await access.refresh();if(!r.choices.length)notice('Acesso não autorizado','Nenhuma organização com EduPlay liberado para esta conta.',true)}catch{notice('Acesso não confirmado','Entre pelo Portal AnnA One ou atualize a página. O estúdio permanece bloqueado.',true)}}
+observeSession(access);void refresh();
 </script></body></html>
