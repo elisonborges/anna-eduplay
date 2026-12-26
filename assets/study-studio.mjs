@@ -1,3 +1,4 @@
+import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed} from './interactive-games.mjs?v=8';
 import {STUDY_FORMAT,DEMO_STUDY,cardsFromQuestions,normalizeStudy,readStudies,saveStudy,archiveStudy,importStudies} from './study-engine.mjs?v=12';
 import {mountStudy} from './study-player.mjs?v=12';
@@ -84,6 +85,7 @@ export function initStudyStudio(root,authorize){
  $('slCheck').onclick=()=>void checkCloud();$('slSync').onclick=()=>void execute(async c=>{await sync(c);if(c.active())notify('Baralhos sincronizados; outros acervos preservados.')});
  $('slResolve').onclick=()=>{if(confirm('Preservar versões conflitantes como novas cópias locais?'))void execute(async c=>{await sync(c,{copyConflicts:true});if(c.active())notify('Versões preservadas em cópias.')})};
  $('slListPublications').onclick=()=>void execute(c=>listPublications(c));$('slMore').onclick=()=>void execute(c=>listPublications(c,true));
+ $('slClassroom').onclick=()=>{if(!current())return;const k=key;shareClassroomResource({url:$('slShareLink').value,organizationId:identity.organizationId,current:()=>current()&&key===k,onStatus:notify})};
  $('slCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('slShareLink').value);notify('Link copiado.')}catch{$('slShareLink').select();notify('Selecione e copie o link.')}};
  $('slBackup').onclick=safe(()=>{const blob=new Blob([JSON.stringify({format:'anna-study-backup-v1',studies:readStudies(vault)},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='anna-baralhos-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);notify('Backup preparado.')});
  $('slRestore').onchange=async e=>{const k=key,file=e.target.files?.[0];try{ensure();if(!file)return;if(file.size>2*1024*1024)throw Error('Arquivo acima de 2 MB.');const data=JSON.parse(await file.text());if(k!==key||!current())throw Error('Organização mudou.');notify(importStudies(vault,data)+' baralho(s) acrescentado(s).');renderList()}catch(err){if(k===key)notify(err.message,true)}finally{e.target.value=''}};
