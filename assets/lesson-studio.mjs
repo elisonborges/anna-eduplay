@@ -1,7 +1,8 @@
+import {downloadOffline} from "./offline-content.mjs?v=14";
 import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed,readGames,normalizeActivity} from './interactive-games.mjs?v=8';
 import {LESSON_FORMAT,DEMO_LESSON,missionQuiz,normalizeLesson,readLessons,saveLesson,archiveLesson,importLessons} from './lesson-engine.mjs?v=11';
-import {mountLesson} from './lesson-player.mjs?v=11';
+import {mountLesson} from './lesson-player.mjs?v=14';
 import {lessonsReady,lessonRequest,syncLessons,freshLessonToken} from './lesson-cloud.mjs?v=11';
 const clone=x=>JSON.parse(JSON.stringify(x)),types={reading:'Explicação / exemplo',reflection:'Reflexão',quiz:'Quiz do acervo',game:'Jogo do acervo'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -73,7 +74,7 @@ export function initLessonStudio(root,authorize){
   const filtered=lessons.filter(m=>filter==='all'||filter==='active'&&!m.archivedAt||filter==='archived'&&m.archivedAt).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
   if(!filtered.length){list.append(el('p','Nenhuma aula nesta seleção.','ig-muted'));return}
   for(const m of filtered){const row=el('div',undefined,'ig-list-row'),info=el('div',undefined,'ig-list-info'),actions=el('div',undefined,'ig-actions');info.append(el('strong',m.title),el('p',m.steps.length+' página(s) · '+(m.grade||'Sem série')+' · v'+m.version+' · '+date(m.updatedAt),'ig-muted'));row.append(info,actions);
-   if(!m.archivedAt){const p=button('Publicar aula',()=>{const days=Number($('ilDays').value);if(confirm('Publicar por '+days+' dia(s)? Não inclua dados pessoais.'))void execute(c=>publish(c,m,days))});p.dataset.ilCloud='';p.disabled=busy||!ready;actions.append(button('Editar aula',safe(()=>showEditor(normalizeLesson(m),m.id,m.version))),button('Prévia da aula',safe(()=>showPreview(m))),button('Apresentar',safe(()=>showPreview(m,true))),p)}
+   if(!m.archivedAt){const p=button('Publicar aula',()=>{const days=Number($('ilDays').value);if(confirm('Publicar por '+days+' dia(s)? Não inclua dados pessoais.'))void execute(c=>publish(c,m,days))});p.dataset.ilCloud='';p.disabled=busy||!ready;actions.append(button('Editar aula',safe(()=>showEditor(normalizeLesson(m),m.id,m.version))),button('Prévia da aula',safe(()=>showPreview(m))),button('Pacote offline',safe(()=>{if(downloadOffline('lesson',m))notify('Pacote offline preparado.')})),button('Apresentar',safe(()=>showPreview(m,true))),p)}
    actions.append(button('Duplicar aula',safe(()=>{const copy=saveLesson(vault,{...normalizeLesson(m),title:m.title.slice(0,88)+' (cópia)'});renderList();notify('Cópia criada: '+copy.title)})),button(m.archivedAt?'Reativar aula':'Arquivar aula',safe(()=>{archiveLesson(vault,m.id,m.version,!m.archivedAt);renderList();hideOutputs();notify(m.archivedAt?'Aula reativada.':'Aula arquivada. Revogue links ativos separadamente.')})));list.append(row)
   }
  }

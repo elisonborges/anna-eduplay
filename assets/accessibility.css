@@ -1,0 +1,18 @@
+/* Shared accessibility preferences, scoped to the selected display profile. */
+.eduplay-a11y{font:inherit;box-sizing:border-box;max-width:1120px;margin:10px auto;padding:8px 12px;border:1px solid #b7cee4;border-radius:10px;background:#fff;color:#0c2646;min-width:0}.eduplay-a11y summary{cursor:pointer;font-weight:750;min-height:32px;display:list-item}.eduplay-a11y summary:focus-visible{outline:3px solid #0a64bd;outline-offset:3px}.eduplay-a11y-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;margin:8px 0}.eduplay-a11y-row label{display:flex;flex-direction:column;gap:4px;font-weight:650;font-size:.9rem;color:#0c2646;min-width:0}.eduplay-a11y-row label:has(input[type=checkbox]){flex-direction:row;align-items:center;min-height:38px}.eduplay-a11y-row input[type=checkbox]{width:20px!important;height:20px;margin:0;accent-color:#0c64bc}.eduplay-a11y-row select,.eduplay-a11y-row button{font:inherit;color:#0c2646;background:#fff;border:1px solid #587c9c;border-radius:6px;padding:6px 9px;min-height:36px;max-width:100%;width:auto}.eduplay-a11y p{font-size:.84rem;line-height:1.45;margin:0;color:#36536e}.eduplay-a11y :is(button,input,select):focus-visible{outline:3px solid #0a64bd;outline-offset:3px}
+html[data-eduplay-motion=reduce] *,html[data-eduplay-mode=lite] *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+html[data-eduplay-mode=lite] :is(.card,.panel,.ig-card,.ig-choice,.il-page,.sl-study-card,.sl-stat,.hero-visual,.btn,.gamelab-type-card){box-shadow:none!important;filter:none!important;text-shadow:none!important}
+html[data-eduplay-mode=lite] :is(.card,.panel,.ig-card,.il-page,.sl-study-card){background:#fff!important}
+html[data-eduplay-size=large] {font-size:112.5%}html[data-eduplay-size=larger]{font-size:125%}
+html[data-eduplay-size=large] .ig-shell :is(p,label,button,a,select,input,textarea,li),html[data-eduplay-size=larger] .ig-shell :is(p,label,button,a,select,input,textarea,li){font-size:1rem}
+html[data-eduplay-size=larger] .ig-shell :is(.ig-choice,.ig-button){min-height:48px}
+html[data-eduplay-contrast=high] .ig-player-page,html[data-eduplay-contrast=high] .ig-shell{--ig-text:#061a30;--ig-navy:#061a30;--ig-border:#254967;color:#061a30;background:#fff}
+html[data-eduplay-contrast=high] .ig-shell :is(.ig-muted,.ig-instructions,.ig-status,.ig-feedback,.ig-note,.il-kind,.sl-stat,.il-example,.sl-answer,.ig-progress){color:#061a30!important;background:#fff!important;border-color:#254967!important}
+html[data-eduplay-contrast=high] .ig-shell :is(button,a.ig-button){border-color:#061a30!important}
+html[data-eduplay-contrast=high] .ig-shell button:focus-visible,html[data-eduplay-contrast=high] :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #0c2646!important;outline-offset:3px!important;box-shadow:0 0 0 5px #fff!important}
+html[data-eduplay-contrast=high] .ig-shell .ig-choice[aria-pressed=true]{border:3px solid #0c2646!important;background:#e2f1ff!important}
+@media(max-width:420px){.eduplay-a11y-row{gap:7px}.eduplay-a11y-row select{width:100%}.eduplay-a11y-row label:first-child{flex:1 1 150px}.eduplay-a11y-row label:nth-child(2){flex:1 1 125px}}
+html[data-eduplay-contrast=high] :is(.panel,.card,.gamelab-type-card){color:#061a30!important;background:#fff!important;border-color:#254967!important}
+html[data-eduplay-contrast=high] :is(.panel,.card,.gamelab-type-card) :is(.muted,small,p){color:#061a30!important}
+html[data-eduplay-contrast=high] :is(.btn,.btn.secondary){color:#fff!important;background:#0c2646!important;border:2px solid #0c2646!important}
+html[data-eduplay-size=larger] .eduplay-a11y-row select{max-width:100%}

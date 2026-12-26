@@ -1,7 +1,8 @@
+import {downloadOffline} from "./offline-content.mjs?v=14";
 import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed} from './interactive-games.mjs?v=8';
 import {STUDY_FORMAT,DEMO_STUDY,cardsFromQuestions,normalizeStudy,readStudies,saveStudy,archiveStudy,importStudies} from './study-engine.mjs?v=12';
-import {mountStudy} from './study-player.mjs?v=12';
+import {mountStudy} from './study-player.mjs?v=14';
 import {studiesReady,studyRequest,syncStudies,freshStudyToken} from './study-cloud.mjs?v=12b';
 const clone=x=>JSON.parse(JSON.stringify(x)),types={flash:'Cartão de memória',choice:'Múltipla escolha / verdadeiro ou falso'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -76,7 +77,7 @@ export function initStudyStudio(root,authorize){
   const filtered=studies.filter(m=>filter==='all'||filter==='active'&&!m.archivedAt||filter==='archived'&&m.archivedAt).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
   if(!filtered.length){list.append(el('p','Nenhum baralho nesta seleção.','ig-muted'));return}
   for(const m of filtered){const row=el('div',undefined,'ig-list-row'),info=el('div',undefined,'ig-list-info'),actions=el('div',undefined,'ig-actions');info.append(el('strong',m.title),el('p',m.cards.length+' cartão(ões) · '+(m.grade||'Sem série')+' · v'+m.version+' · '+date(m.updatedAt),'ig-muted'));row.append(info,actions);
-   if(!m.archivedAt){const p=button('Publicar baralho',()=>{const days=Number($('slDays').value);if(confirm('Publicar por '+days+' dia(s)? Não inclua dados pessoais.'))void execute(c=>publish(c,m,days))});p.dataset.slCloud='';p.disabled=busy||!ready;actions.append(button('Editar baralho',safe(()=>showEditor(normalizeStudy(m),m.id,m.version))),button('Prévia do baralho',safe(()=>showPreview(m))),p)}
+   if(!m.archivedAt){const p=button('Publicar baralho',()=>{const days=Number($('slDays').value);if(confirm('Publicar por '+days+' dia(s)? Não inclua dados pessoais.'))void execute(c=>publish(c,m,days))});p.dataset.slCloud='';p.disabled=busy||!ready;actions.append(button('Editar baralho',safe(()=>showEditor(normalizeStudy(m),m.id,m.version))),button('Prévia do baralho',safe(()=>showPreview(m))),button('Pacote offline',safe(()=>{if(downloadOffline('study',m))notify('Pacote offline preparado.')})),p)}
    actions.append(button('Duplicar baralho',safe(()=>{const copy=saveStudy(vault,{...normalizeStudy(m),title:m.title.slice(0,88)+' (cópia)'});renderList();notify('Cópia criada: '+copy.title)})),button(m.archivedAt?'Reativar baralho':'Arquivar baralho',safe(()=>{archiveStudy(vault,m.id,m.version,!m.archivedAt);renderList();hideOutputs();notify(m.archivedAt?'Baralho reativado.':'Baralho arquivado. Revogue links ativos separadamente.')})));list.append(row)
   }
  }
