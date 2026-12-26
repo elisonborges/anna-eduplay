@@ -8,7 +8,7 @@
  function updateQuiz(previous,input,makeId,now=stamp()){
   if(!input||typeof input.title!=='string'||!input.title.trim()||!Array.isArray(input.questions)||!input.questions.length)throw Error('Quiz incompleto');
   const id=previous?.id??makeId();
-  return {...(previous??{}),id,title:input.title.trim(),subject:String(input.subject??'').trim(),grade:String(input.grade??'').trim().slice(0,60),tags:normalizeTags(input.tags),questions:clone(input.questions),createdAt:previous?.createdAt??now,updatedAt:now,version:(Number.isSafeInteger(previous?.version)?previous.version:0)+1};
+  return {...(previous??{}),id,title:input.title.trim(),subject:String(input.subject??'').trim(),grade:String(input.grade??'').trim().slice(0,60),tags:normalizeTags(input.tags),questions:clone(input.questions),createdAt:previous?.createdAt??now,updatedAt:now,version:(previous?(Number.isSafeInteger(previous.version)&&previous.version>0?previous.version:1):0)+1};
  }
  function archive(item,archived,now=stamp()){if(active(item)===!archived)return item;return {...item,archivedAt:archived?now:null,updatedAt:now}}
  function copyQuiz(item,makeId,now=stamp()){const q=clone(item);delete q.publicCopyId;delete q.archivedAt;return {...q,id:makeId(),title:q.title+' (cópia)',createdAt:now,updatedAt:now,version:1}}
