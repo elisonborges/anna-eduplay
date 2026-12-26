@@ -34,7 +34,7 @@ a{color:#642ab5}
 <body><header><div class="header"><div class="brand">🏆 Stop Arena · Campeonatos</div><a href="../">← Voltar às salas</a></div></header>
 <main><h1>🏆 Campeonatos Stop Arena</h1><p class="info">Crie seu campeonato, defina as regras e inscreva de 2 a 50 equipes. O painel faz o chaveamento até a grande final.</p>
 <div class="grid">
-<section class="card"><strong>✨ Criar campeonato</strong><label for="eventName">Nome do campeonato</label><input id="eventName" maxlength="60" placeholder="Ex.: Campeonato de Stop da escola">
+<section class="card"><strong>Criar campeonato</strong><p class="info">Criação e gestão pelo <a href="https://annaone.com.br/app/login-neon.html">Portal AnnA One</a>. Piloto exclusivo AnnA One; consulta por código permanece disponível.</p><label for="eventName">Nome do campeonato</label><input id="eventName" maxlength="60" placeholder="Ex.: Campeonato de Stop da escola">
 <label for="eventMode">Tipo de desafio</label><select id="eventMode"><option value="recreativo">🏆 Recreativo</option><option value="educacional">🎓 Educacional</option></select>
 <label for="eventPreset">Categorias para todas as equipes</label><select id="eventPreset"></select>
 <div class="rule-inputs"><div><label for="eventRounds">Rodadas</label><select id="eventRounds"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></div><div><label for="eventDuration">Segundos por rodada</label><select id="eventDuration"><option value="30">30</option><option value="60">60</option><option value="90" selected>90</option><option value="120">120</option><option value="180">180</option><option value="300">300</option></select></div></div>
@@ -63,11 +63,17 @@ function fillPresets(){
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('eventMode').addEventListener('change',fillPresets);
 fillPresets();
+let portalClient;
 function notice(text,err=false){msg.textContent=text;msg.className='message'+(err?' error':'')}
 async function request(payload){
+ const headers={'Content-Type':'application/json'};
+ if(payload.op==='create'){
+  if(!portalClient)portalClient=(await import('../../../assets/stop-portal.mjs?v=7b')).centralStopPortal();
+  const credential=await portalClient.credential();headers.Authorization='Bearer '+credential.token;payload={...payload,organizationId:credential.organizationId};
+ }
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
-  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal,credentials:'omit'});
+  const response=await fetch(API,{method:'POST',headers,body:JSON.stringify(payload),signal:controller.signal,credentials:'omit'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(data.error||'Servidor de eventos indisponível ('+response.status+')');
   return data;
@@ -126,7 +132,7 @@ async function view(create=false){
   }:undefined;
   const data=await request(create?{op:'create',name,config}:{op:'state',code});
   current=data.event;field.value=current.code;
-  if(create&&data.hostToken){try{sessionStorage.setItem(tokenKey(current.code),data.hostToken)}catch{}}
+  if(create&&data.hostToken&&!current.portalManaged){try{sessionStorage.setItem(tokenKey(current.code),data.hostToken)}catch{}}
   history.replaceState(null,'',location.pathname+'?evento='+encodeURIComponent(current.code));
   render();notice(create?'Campeonato criado! Abra o Painel do Campeonato para sortear confrontos.':'Campeonato carregado. Atualização automática a cada 5 segundos.');
   clearInterval(pollTimer);pollTimer=setInterval(async()=>{if(!current||loading)return;try{const result=await request({op:'state',code:current.code});if(result.event.version!==current.version){current=result.event;render()}}catch{}},5000);

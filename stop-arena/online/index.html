@@ -215,6 +215,12 @@ footer{border-top:1px solid #ddd1f4;text-align:center;color:#53627c;padding:14px
 .lobby-details{display:flex;flex-wrap:wrap;gap:4px;overflow-wrap:anywhere}
 .organizer-shortcuts .btn{min-height:38px;padding:8px 12px}
 @media(max-width:640px){.organizer-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.organizer-shortcuts .btn{white-space:normal;text-align:center}.fieldrow>*{min-width:0}.lobby-details{font-size:12px}.lobby-pin strong{overflow-wrap:anywhere}}
+/* Gestão institucional em área compacta. */
+.stop-portal-note{margin:6px 0 10px}.stop-portal-note p{margin:5px 0}
+.stop-recover{grid-column:1/-1}.stop-recover .actions{display:flex;flex-wrap:wrap}
+.stop-recover input{flex:1;max-width:280px;min-width:120px}
+#listed{width:auto;min-height:auto;accent-color:#198dff;margin-right:5px}
+.managed-index-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #e4d7f7;overflow-wrap:anywhere}
 </style></head>
 <body><header><div class="header"><div class="brand">🎉 Stop Arena <small>AnnA EduPlay · Cooperativo Online 🌐</small></div><a href="../">← Voltar ao jogo</a></div></header>
 <main id="app" aria-live="polite"><h1>🤝 Preparando a sala online</h1></main>
@@ -240,7 +246,7 @@ if(isLocal){
 const queryCode=params.get('sala')||'';
 const queryEvent=upper(new URLSearchParams(location.search).get('evento')||'').trim();
 const championshipMode=/^[A-HJ-NP-Z2-9]{7}$/.test(queryEvent);
-const entry={emoji:'😀',name:'',team:'',teacherPlays:false,chatAllowed:true,mode:'recreativo',eventCode:championshipMode?queryEvent:'',rounds:3,duration:90,joinCode:upper(queryCode).slice(0,7),joinName:''};
+const entry={emoji:'😀',name:'',team:'',teacherPlays:false,chatAllowed:true,listed:false,mode:'recreativo',eventCode:championshipMode?queryEvent:'',rounds:3,duration:90,joinCode:upper(queryCode).slice(0,7),joinName:''};
 let categories=[];
 let letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 let session=null,room=null,interval=null,timer=null,checking=false,working=false,lastError='',hints={},drafts=new Map(),seenVersion=-1,screen='',lobbyDraft='',answerChain=Promise.resolve(),failedAnswers=new Map();
@@ -269,12 +275,20 @@ async function checkReadiness(){
   el.className='status error';
  }finally{clearTimeout(timeout)}
 }
+let portalClient;
 async function request(payload){
+ const authRequired=!isLocal&&(['create','recoverHost'].includes(payload.op)||Boolean(session?.portalManaged&&payload.token===session.token));
+ const headers={'Content-Type':'application/json'};
+ if(authRequired){
+  if(!portalClient)portalClient=(await import('../../assets/stop-portal.mjs?v=7b')).centralStopPortal();
+  const credential=await portalClient.credential({readOnly:payload.op==='state'});
+  headers.Authorization='Bearer '+credential.token;payload={...payload,organizationId:credential.organizationId};
+ }
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),14000);
  try{
-  const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal,credentials:'omit'});
+  const res=await fetch(API,{method:'POST',headers,body:JSON.stringify(payload),signal:controller.signal,credentials:'omit'});
   const data=await res.json().catch(()=>({}));
-  if(!res.ok)throw Error(data.error||'Serviço indisponível ('+res.status+')');
+  if(!res.ok){if(authRequired&&[401,403].includes(res.status))portalClient?.clear();throw Error(data.error||'Serviço indisponível ('+res.status+')');}
   return data;
  }finally{clearTimeout(timeout)}
 }
@@ -292,6 +306,7 @@ function captureEntry(){
  if(teacherCheckbox)entry.teacherPlays=teacherCheckbox.checked;
  const chatCheckbox=document.getElementById('chatAllowed');
  if(chatCheckbox)entry.chatAllowed=chatCheckbox.checked;
+ const listedCheckbox=document.getElementById('listed');if(listedCheckbox)entry.listed=listedCheckbox.checked;
  for(const [key,id] of [['mode','mode'],['rounds','rounds'],['duration','duration']]){
   const el=document.getElementById(id);if(el)entry[key]=key==='mode'?el.value:Number(el.value==='custom'?(document.getElementById(id+'Custom')?.value||''):el.value);
  }
@@ -301,7 +316,8 @@ function renderEntry(){
  app.innerHTML=(isLocal?'<h1>🏫 Multiplayer Local</h1><p class="sub">Cada pessoa joga no próprio aparelho. Crie uma sala, compartilhe o PIN e confiram juntos as respostas.</p><div class="attention">📶 No modo LAN, conecte todos os dispositivos à mesma rede e abra o endereço do computador anfitrião. Não precisa de internet.</div>':'<section class="organizer-hero"><span class="organizer-kicker">AnnA EduPlay · Stop Arena Online</span><h1>'+(championshipMode?'🏆 Criar equipe no campeonato':'🎮 Organize sua partida')+'</h1><p>'+(championshipMode?'Esta sala fará parte de um campeonato com regras compartilhadas.':'Configure o jogo, crie a sala e compartilhe o PIN.')+'</p><div class="organizer-shortcuts"><a class="btn organizer-join" href="entrar/">🔑 Sou participante · entrar com PIN</a><a class="btn organizer-join" href="salas/">🏠 Ver todas as salas</a><a class="btn organizer-join" href="eventos/">🏆 Campeonatos</a></div></section>')+
  (isLocal?'<div id="readiness" class="status">🔄 Verificando conexão com as salas...</div>':'')+
  ''+
- '<div class="layout organizer-layout"><section class="panel organizer-config"><span class="kicker">01 · CONFIGURAR PARTIDA</span><h2>🏠 Nova sala</h2>'+
+ '<div class="layout organizer-layout"><section class="panel organizer-config"><span class="kicker">01 · CONFIGURAR PARTIDA</span><h2>Nova sala</h2>'+
+ (!isLocal?'<div class="notice stop-portal-note"><strong>Organização AnnA One · acesso institucional</strong><p>Para criar ou administrar salas online, entre pelo <a href="https://annaone.com.br/app/login-neon.html">Portal AnnA One</a>. Os participantes continuam entrando por PIN, sem cadastro.</p></div>':'')+
  '<div class="name-emoji-row"><div class="name-compact"><label for="ownerName">'+(isLocal?'Seu nome':'Nome do anfitrião')+'</label><input id="ownerName" autocapitalize="characters" maxlength="25" placeholder="Nome do anfitrião" value="'+esc(entry.name)+'"></div>'+
  (isLocal?'':emojiSelector('hostEmoji',entry.emoji))+'</div>'+
  '<label for="teamName">'+(championshipMode?'Nome da equipe':'Nome da sala')+'</label><input id="teamName" autocapitalize="characters" maxlength="35" placeholder="'+(championshipMode?'Ex.: Equipe 7º A':'Ex.: Sala de Stop do 7º ano')+'" value="'+esc(entry.team)+'">'+
@@ -320,6 +336,7 @@ function renderEntry(){
  '<div class="picked-categories"><strong>Selecionadas</strong><div class="chips">'+categories.map((x,i)=>'<span class="chip">'+esc(x)+' <button type="button" data-remove="'+i+'" title="Remover categoria '+esc(x)+'">×</button></span>').join('')+'</div></div>'+
  '<div class="category-library"><strong>Adicionar categorias sugeridas</strong><div class="chips suggestion-chips">'+allCategoryOptions().map(x=>'<button type="button" class="suggestion-chip" data-add-suggestion="'+esc(x)+'" '+(categories.some(y=>y.toLocaleLowerCase('pt-BR')===x.toLocaleLowerCase('pt-BR'))||categories.length>=12?'disabled':'')+'>+ '+esc(x)+'</button>').join('')+'</div></div>'+
  '<div class="actions"><input style="flex:1;min-width:110px" id="extraCat" maxlength="42" placeholder="Ou escreva outra categoria">'+btn('Adicionar','addCat','small')+'</div>'+
+ (!isLocal?'<label class="notice"><input id="listed" type="checkbox" '+(entry.listed?'checked':'')+'> Exibir esta sala no quadro público (opcional). Desmarcado: entrada somente com o PIN compartilhado.</label>':'')+
  '<div class="actions">'+btn(isLocal?'🏫 Criar sala e gerar PIN':'✨ Criar sala e gerar convite','create','primary fill')+'</div></section>'+
  (isLocal?'<section class="panel"><span class="kicker">📲 ENTRAR EM UMA SALA</span>'+
  '<p class="notice">Recebeu o PIN? Digite os 7 caracteres e seu nome para entrar antes do começo.</p>'+
@@ -327,6 +344,7 @@ function renderEntry(){
  '<label for="joinName">Seu nome</label><input id="joinName" maxlength="25" placeholder="Como quer aparecer?" value="'+esc(entry.joinName)+'">'+
  '<div class="actions">'+btn('🤝 Entrar na equipe','join','green fill')+'</div></section>':
  '')+
+ (!isLocal?'<section class="panel stop-recover"><span class="kicker">RECUPERAR SALA</span><p class="notice">Anfitrião ou Master da organização: informe o PIN de uma sala institucional para recuperar o controle.</p><div class="actions"><input id="recoverCode" maxlength="7" autocomplete="off" placeholder="PIN de 7 caracteres" aria-label="PIN da sala a recuperar">'+btn('Recuperar sala','recoverHost','small')+btn('Consultar minhas salas e campeonatos','managedIndex','small')+'</div><div id="managedIndexResults" aria-live="polite"></div></section>':'')+
  '<p id="status" class="status" hidden></p></div>';
  if(isLocal)checkReadiness();
 }
@@ -336,10 +354,38 @@ async function enter(op){
  if(op==='join'&&(!entry.joinName.trim()||!/^[A-HJ-NP-Z2-9]{7}$/.test(upper(entry.joinCode)))){status('Informe seu nome e um código válido de 7 caracteres.',true);return}
  working=true;status('Conectando à sala...');
  try{
-  const payload=op==='create'?{op,name:upper(entry.name.trim()),team:upper(entry.team.trim()),eventCode:isLocal?'':(championshipMode?entry.eventCode:''),emoji:isLocal?undefined:entry.emoji,mode:entry.mode,teacherPlays:isLocal?true:entry.teacherPlays,chatAllowed:isLocal?false:entry.chatAllowed,categories,letters,rounds:entry.rounds,duration:entry.duration}:{op,code:upper(entry.joinCode),name:entry.joinName.trim()};
+  const payload=op==='create'?{op,name:upper(entry.name.trim()),team:upper(entry.team.trim()),eventCode:isLocal?'':(championshipMode?entry.eventCode:''),emoji:isLocal?undefined:entry.emoji,mode:entry.mode,listed:!isLocal&&entry.listed,teacherPlays:isLocal?true:entry.teacherPlays,chatAllowed:isLocal?false:entry.chatAllowed,categories,letters,rounds:entry.rounds,duration:entry.duration}:{op,code:upper(entry.joinCode),name:entry.joinName.trim()};
   const data=await request(payload);
-  session={code:data.room.code,token:data.token};saveSession();room=data.room;lastError='';seenVersion=-1;renderRoom();startPolling();
+  session={code:data.room.code,token:data.token,portalManaged:!!(data.room.host&&data.room.portalManaged)};saveSession();room=data.room;lastError='';seenVersion=-1;renderRoom();startPolling();
  }catch(error){status(error.message,true)}finally{working=false}
+}
+async function managedIndex(){
+ if(isLocal||working)return;
+ working=true;status('Consultando registros autorizados...');
+ try{
+  if(!portalClient)portalClient=(await import('../../assets/stop-portal.mjs?v=7b')).centralStopPortal();
+  const credential=await portalClient.credential();
+  const response=await fetch(API.replace('/room','/managed'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+credential.token},body:JSON.stringify({organizationId:credential.organizationId}),signal:AbortSignal.timeout(14000)});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Consulta indisponível.');
+  const rows=Array.isArray(data.entries)?data.entries:[];
+  const panel=document.getElementById('managedIndexResults');
+  if(panel){
+   panel.innerHTML='<p class="notice">'+rows.length+' de '+Number(data.total||0)+' registros recentes. A disponibilidade é confirmada ao abrir.</p>'+rows.map(x=>{
+    if(!/^[A-HJ-NP-Z2-9]{7}$/.test(x.code))return '';
+    const summary=esc(x.name)+' · '+esc(x.code)+' · '+esc(new Date(x.created).toLocaleString('pt-BR',{timeZone:'America/Fortaleza'}));
+    return '<div class="managed-index-row"><span>'+summary+'</span>'+(x.type==='event'?'<a class="btn small" href="campeonato/?evento='+encodeURIComponent(x.code)+'">Gerenciar campeonato</a>':'<button class="btn small" data-recover-code="'+esc(x.code)+'">Recuperar sala</button>')+'</div>';
+   }).join('');
+  }
+  status('');
+ }catch(e){status(e.message,true)}finally{working=false}
+}
+async function recoverHost(){
+ if(isLocal||working)return;
+ const code=upper(document.getElementById('recoverCode')?.value||'').trim();
+ if(!/^[A-HJ-NP-Z2-9]{7}$/.test(code))return status('Informe um PIN válido de sete caracteres.',true);
+ working=true;status('Verificando acesso central...');
+ try{const data=await request({op:'recoverHost',code});session={code:data.room.code,token:data.token,portalManaged:true};saveSession();room=data.room;seenVersion=-1;renderRoom();startPolling()}
+ catch(e){status(e.message,true)}finally{working=false}
 }
 function link(){return isLocal?location.origin+location.pathname+'?modo=local&sala='+encodeURIComponent(room.code):new URL('entrar/?sala='+encodeURIComponent(room.code),location.href).href}
 async function copyPin(){
@@ -397,13 +443,15 @@ async function poll(){
  const current=session;
  try{const result=await request({op:'state',...current});if(!session||session.token!==current.token)return;lastError='';setRoom(result.room);status('')}
  catch(e){
-  if(!isLocal&&/não autorizado|removido pelo organizador/i.test(e.message)){
+  if(!isLocal&&!session?.portalManaged&&/não autorizado|removido pelo organizador/i.test(e.message)){
    session=null;room=null;clearInterval(interval);clearInterval(timer);interval=null;timer=null;
    try{sessionStorage.removeItem(KEY)}catch{}
    app.innerHTML='<section class="panel" style="max-width:550px;margin:35px auto;text-align:center"><h1>🚫 Acesso encerrado</h1><p>O organizador removeu sua participação desta sala. Entre em contato com ele se precisar de autorização.</p><a class="btn" href="entrar/">Voltar</a></section>';
    return;
   }
-  lastError=e.message;status('Sem atualização: '+e.message,true)
+  lastError=e.message;
+  if(session?.portalManaged&&(!room||/Portal|organizaç|identidade|sessão|credencial/i.test(e.message))){app.innerHTML='<section class="panel"><h1>Acesso do anfitrião</h1><p>Revalide sua sessão pelo Portal AnnA One para recuperar a sala.</p><a class="btn" href="https://annaone.com.br/app/login-neon.html">Entrar pelo Portal</a><button data-act="leave" class="btn">Voltar</button></section><p id="status" class="status error"></p>';}
+  status('Sem atualização: '+e.message,true)
  }
  finally{checking=false}
 }
@@ -694,6 +742,7 @@ async function reviewAI(){
 
 app.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.recoverCode){const field=document.getElementById('recoverCode');if(field){field.value=b.dataset.recoverCode;return recoverHost()}}
  if(b.dataset.lobbyDelete!==undefined){
   if(isLocal||!room?.host||room.stage!=='lobby')return;
   return act('deleteLobbyMessage',{messageId:b.dataset.lobbyDelete});
@@ -728,6 +777,8 @@ app.addEventListener('click',async e=>{
  const action=b.dataset.act;
  if(action==='resetLetters'){captureEntry();letters=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];renderEntry();return}
  if(action==='addCat'){captureEntry();const cat=document.getElementById('extraCat')?.value.trim().slice(0,42);if(!cat)return;if(categories.length>=12)return status('Máximo de 12 categorias.',true);if(categories.some(x=>x.toLocaleLowerCase('pt-BR')===cat.toLocaleLowerCase('pt-BR')))return status('Categoria já adicionada.',true);categories.push(cat);renderEntry();return}
+ if(action==='recoverHost')return recoverHost();
+ if(action==='managedIndex')return managedIndex();
  if(action==='create'||action==='join')return enter(action);
  if(action==='share')return share();
  if(action==='copyPin')return copyPin();
@@ -775,7 +826,7 @@ app.addEventListener('change',e=>{
   return;
  }
  if(el.dataset.grade!==undefined){if(el.value!=='review')act('grade',{index:Number(el.dataset.grade),status:el.value});return}
- if(['teacherPlays','chatAllowed','roundsCustom','durationCustom','ownerName','teamName','joinCode','joinName','hostEmoji'].includes(el.id))captureEntry();
+ if(['teacherPlays','chatAllowed','listed','roundsCustom','durationCustom','ownerName','teamName','joinCode','joinName','hostEmoji'].includes(el.id))captureEntry();
 });
 app.addEventListener('input',e=>{
  if(e.target.id==='lobbyText'){lobbyDraft=e.target.value;return}
