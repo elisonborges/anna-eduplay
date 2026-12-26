@@ -1,5 +1,5 @@
 import {actorAllowed} from './interactive-games.mjs?v=8';
-import {MAX_CARDS,MAX_QUESTIONS,DEMO_QUIZ,LETTERS,quizSnapshot,sessions,createSession,updateSession,recordAnswers,nextQuestion,summarize,resultCSV,frameAnswers,stableFrames} from './cardscan-engine.mjs?v=9';
+import {MAX_CARDS,MAX_QUESTIONS,DEMO_QUIZ,LETTERS,quizSnapshot,sessions,cleanSession,restoreSessions,createSession,updateSession,recordAnswers,nextQuestion,summarize,resultCSV,frameAnswers,stableFrames} from './cardscan-engine.mjs?v=9';
 import {loadDetector,createDetector,markerBits,drawMarker,sampleImage} from './cardscan-detector.mjs?v=9';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(label,fn,cls='ig-button ig-secondary')=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
@@ -110,6 +110,8 @@ export function initCardScan(root){
   document.getElementById('csPrintDocument')?.remove();document.body.append(copy);document.body.classList.add('cs-printing');
   const cleanup=()=>{document.body.classList.remove('cs-printing');copy.remove()};window.addEventListener('afterprint',cleanup,{once:true});try{window.print()}finally{cleanup()}
  }
+ $('csBackup').onclick=safe(()=>{const blob=new Blob([JSON.stringify({format:'anna-cardscan-backup-v1',sessions:sessions(vault).map(cleanSession)},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='anna-cardscan-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);msg('Backup privado preparado. Guarde em local institucional.')});
+ $('csRestore').onchange=async e=>{const file=e.target.files?.[0],c=scoped();try{ensure();if(!file)return;if(file.size>4*1024*1024)throw Error('Arquivo acima de 4 MB.');const data=JSON.parse(await file.text());if(!same(c))throw Error('Sessão ou organização mudou; nenhum dado importado.');const count=restoreSessions(vault,data);history();msg(count+' sessão(ões) acrescentada(s); dados existentes preservados.')}catch(err){if(same(c))msg(err.message,true)}finally{e.target.value=''}};
  $('csRefresh').onclick=safe(refreshQuizzes);$('csQuiz').addEventListener('pointerdown',safe(refreshQuizzes));
  $('csStart').onclick=safe(()=>{const q=vault.read().quizzes.find(x=>String(x.id)===$('csQuiz').value);if(!q)throw Error('Selecione um quiz salvo.');begin(q)});
  $('csDemo').onclick=safe(()=>begin(DEMO_QUIZ,true));$('csSessions').onchange=safe(()=>selectRun($('csSessions').value));
