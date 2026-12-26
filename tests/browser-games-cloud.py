@@ -17,8 +17,8 @@ def fixture(route):
     if u.startswith('https://esm.sh/@neondatabase/auth'):
         session={'data':{'user':{'id':uid,'email':'fixture@example.test'},'session':{'access_token':jwt}}}
         return route.fulfill(status=200,content_type='text/javascript',headers={'Access-Control-Allow-Origin':'*'},body='export function createAuthClient(){return {getSession:async()=>('+json.dumps(session)+')}}')
-    if path.startswith('/games/'):
-        req=urllib.request.Request(f'http://127.0.0.1:{worker_port}'+path,data=route.request.post_data_buffer,headers={'Content-Type':'application/json',**({'Authorization':route.request.headers['authorization']} if 'authorization' in route.request.headers else {})},method=route.request.method)
+    if path.startswith('/games/') or path=='/health':
+        req=urllib.request.Request(f'http://127.0.0.1:{worker_port}'+path,data=route.request.post_data_buffer,headers={'Content-Type':'application/json',**({'Authorization':route.request.all_headers()['authorization']} if 'authorization' in route.request.all_headers() else {})},method=route.request.method)
         try:
             with urllib.request.urlopen(req,timeout=15) as out:return route.fulfill(status=out.status,headers=headers,content_type='application/json',body=out.read())
         except urllib.error.HTTPError as out:return route.fulfill(status=out.code,headers=headers,content_type='application/json',body=out.read())
@@ -53,7 +53,7 @@ try:
         # An independent guest plays the snapshot; no Portal session.
         student=browser.new_context(viewport={'width':390,'height':900});student.route('**/*',fixture);s=student.new_page();s.goto(url)
         s.get_by_role('heading',name='Comandos do robô').wait_for(timeout=15000);play_association(s)
-        other.locator('#igListPublications').click();other.locator('#igPublicationList').get_by_role('button',name='Revogar link').wait_for(timeout=30000)
+        other.locator('#igPublications summary').click();other.locator('#igListPublications').click();other.locator('#igPublicationList').get_by_role('button',name='Revogar link').wait_for(timeout=30000)
         other.locator('#igPublicationList').get_by_role('button',name='Revogar link').click()
         other.locator('#igPublicationList').get_by_text('Revogado',exact=False).wait_for(timeout=30000)
         s.get_by_role('button',name='Refazer atividade').click();s.get_by_text('Link expirado, revogado ou indisponível',exact=True).wait_for(timeout=15000)
