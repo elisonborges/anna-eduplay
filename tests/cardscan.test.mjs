@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {quizSnapshot,DEMO_QUIZ,newSession,createSession,updateSession,sessions,recordAnswers,nextQuestion,summarize,resultCSV,markerChoice,frameAnswers,stableFrames} from '../assets/cardscan-engine.mjs';
+import {quizSnapshot,DEMO_QUIZ,newSession,createSession,updateSession,sessions,restoreSessions,cleanSession,recordAnswers,nextQuestion,summarize,resultCSV,markerChoice,frameAnswers,stableFrames} from '../assets/cardscan-engine.mjs';
 import {createDetector,markerBits} from '../assets/cardscan-detector.mjs';
 const require=createRequire(import.meta.url),{AR}=require('../assets/vendor/cardscan/aruco.js'),{open}=require('../assets/scoped-library.js');
 function vault(){const data=new Map();return open({getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},'author','anna')}
@@ -59,4 +59,12 @@ test('versioned local history persists on refresh; conflict does not overwrite q
  let r=createSession(v,DEMO_QUIZ,2,{id:'qa'});const old=r.revision;r=updateSession(v,r.id,r.revision,x=>recordAnswers(x,[{card:1,choice:0}]).run);
  assert.throws(()=>updateSession(v,r.id,old,x=>nextQuestion(x)),/outra aba/);
  assert.deepEqual(sessions(v)[0],r);assert.deepEqual(v.read().quizzes,[DEMO_QUIZ]);assert.deepEqual(v.read().interactiveGames,[{id:'kept'}]);
+});
+
+test('backup import is additive, validates entire input and rejects divergent existing IDs without changing quizzes',()=>{
+ const a=vault(),b=vault();let run=createSession(a,DEMO_QUIZ,2,{id:'backup-qa'});run=updateSession(a,run.id,run.revision,x=>recordAnswers(x,[{card:1,choice:0}]).run);
+ const backup={format:'anna-cardscan-backup-v1',sessions:[cleanSession(run)]};
+ assert.equal(restoreSessions(b,backup),1);assert.equal(restoreSessions(b,backup),0);assert.deepEqual(sessions(b),[run]);
+ const changed={...run,quiz:{...run.quiz,title:'Conflito'}};assert.throws(()=>restoreSessions(b,{...backup,sessions:[changed]}),/Versão diferente/);
+ assert.throws(()=>restoreSessions(b,{...backup,sessions:[{...run,id:'novo'}, {...run,id:'inválido',simulation:'yes'}]}));assert.equal(sessions(b).length,1);
 });
