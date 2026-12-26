@@ -10,7 +10,7 @@ const nonceOK=s=>typeof s==='string'&&/^[a-zA-Z0-9-]{24,100}$/.test(s);
 const clean=s=>typeof s==='string'?s.trim().replace(/[<>\x00-\x1f]/g,'').slice(0,30):'';
 async function hash(value){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 const makeToken=()=>crypto.randomUUID()+crypto.randomUUID();
-async function body(request,max=160000){if(!request.headers.get('Content-Type')?.startsWith('application/json'))throw Error('JSON obrigatório');if(Number(request.headers.get('Content-Length'))>max)throw Error('Arquivo muito grande');const reader=request.body?.getReader();if(!reader)throw Error('Corpo ausente');const decoder=new TextDecoder('utf-8',{fatal:true});let text='',count=0;while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>max){await reader.cancel();throw Error('Arquivo muito grande')}text+=decoder.decode(value,{stream:true})}text+=decoder.decode();return JSON.parse(text)}
+async function body(request,max=160000){if(!request.headers.get('Content-Type')?.startsWith('application/json'))throw Error('JSON obrigatório');if(Number(request.headers.get('Content-Length'))>max)throw Error('Arquivo muito grande');const reader=request.body?.getReader();if(!reader)throw Error('Corpo ausente');const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:false});let text='',count=0;while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>max){await reader.cancel();throw Error('Arquivo muito grande')}text+=decoder.decode(value,{stream:true})}text+=decoder.decode();return JSON.parse(text)}
 export async function authorizeHost(bearer,organizationId,env={},fetcher){
  if(!bearer?.startsWith('Bearer ')||typeof organizationId!=='string'||!organizationId)return {error:'Login central necessário',status:401};
  let res,context;
@@ -40,9 +40,9 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('Origin'),reply=(r)=>cors(request,r);
  if(origin&&origin!==ORIGIN)return reply(err('Origem não autorizada',403));
  if(request.method==='OPTIONS')return reply(new Response(null,{status:origin===ORIGIN?204:403}));
- if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',missionsRevision:'r10',lessonsRevision:'r11',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
+ if(url.pathname==='/health'&&request.method==='GET')return reply(json({service:'anna-eduplay-live',version:VERSION,authRevision:AUTH_REVISION,gamesRevision:'r8b',missionsRevision:'r10',lessonsRevision:'r11',studiesRevision:'r12',authBinding:Boolean(env.CENTRAL_AUTH),ready:Boolean(env.SESSIONS),pilot:'AnnA One',maxParticipants:MAX_PLAYERS},env.SESSIONS?200:503));
  if(!env.SESSIONS)return reply(err('Servidor indisponível',503));
- if(url.pathname.startsWith('/games/')||url.pathname.startsWith('/missions/')||url.pathname.startsWith('/lessons/'))return reply(await gameGateway(request,env,url.pathname));
+ if(url.pathname.startsWith('/games/')||url.pathname.startsWith('/missions/')||url.pathname.startsWith('/lessons/')||url.pathname.startsWith('/studies/'))return reply(await gameGateway(request,env,url.pathname));
  if(url.pathname==='/sessions'&&request.method==='POST'){
   let input;try{input=await body(request,4096)}catch{return reply(err('Requisição inválida'))}
   if(!nonceOK(input?.requestId)||!['individual','team'].includes(input?.participation))return reply(err('Configuração inválida'));
@@ -148,7 +148,7 @@ export class EduPlayRoom{
  async clock(){if(!this.room)return;const next=advanceClock(this.room);if(next!==this.room){await this.save(next);this.broadcast()}}
  async fetch(request){return this.serial(async()=>{
   const action=new URL(request.url).pathname;
-  if(action.startsWith('/games/')||action.startsWith('/missions/')||action.startsWith('/lessons/')){if(this.room||this.legacy)return err('Objeto de sala reservado',409);const kind=action.startsWith('/lessons/')?'lessons':action.startsWith('/missions/')?'missions':'games';return gameStorage(this.state.storage,action.slice(kind.length+2),await request.json(),Date.now(),kind);}
+  if(action.startsWith('/games/')||action.startsWith('/missions/')||action.startsWith('/lessons/')||action.startsWith('/studies/')){if(this.room||this.legacy)return err('Objeto de sala reservado',409);const kind=action.startsWith('/studies/')?'studies':action.startsWith('/lessons/')?'lessons':action.startsWith('/missions/')?'missions':'games';return gameStorage(this.state.storage,action.slice(kind.length+2),await request.json(),Date.now(),kind);}
   if(action==='/init'){
    const input=await request.json();if(this.legacy)return err('PIN reservado',409);
    if(this.room){if(owner(this.room,input.actor)&&this.room.requestId===input.requestId&&this.room.participation===input.participation&&this.room.simulation===Boolean(input.simulation)&&!expired(this.room))return json({pin:this.room.pin,simulation:this.room.simulation,reused:true});return err('PIN reservado',409)}
@@ -212,7 +212,7 @@ function gameRecord(x){
 }
 function gameRecords(xs){if(!Array.isArray(xs)||xs.length>200)throw Error('Limite de 200 jogos');const result=xs.map(gameRecord);if(new Set(result.map(x=>x.id)).size!==result.length)throw Error('Identificador duplicado');return result.sort((a,b)=>a.id.localeCompare(b.id))}
 async function gameGateway(request,env,path){
- const kind=path.startsWith('/lessons/')?'lessons':path.startsWith('/missions/')?'missions':'games',action=path.slice(kind.length+2);
+ const kind=path.startsWith('/studies/')?'studies':path.startsWith('/lessons/')?'lessons':path.startsWith('/missions/')?'missions':'games',action=path.slice(kind.length+2);
  if(!GAME_PATHS.includes(action))return err('Rota não encontrada',404);
  if(request.method!=='POST')return err('Método não permitido',405);
  let input;try{input=await body(request,action==='sync'?2000000:8192)}catch{return err('Requisição inválida')}
@@ -223,10 +223,11 @@ async function gameGateway(request,env,path){
   actor=await authorizeHost(request.headers.get('Authorization'),input.organizationId,env);if(actor.error)return err(actor.error,actor.status);
  }
  try{
-  const stub=env.SESSIONS.get(env.SESSIONS.idFromName(kind==='lessons'?'interactive-lessons-pilot-v1':kind==='missions'?'mission-lab-pilot-v1':'interactive-games-pilot-v1'));
+  const stub=env.SESSIONS.get(env.SESSIONS.idFromName(kind==='studies'?'study-lab-pilot-v1':kind==='lessons'?'interactive-lessons-pilot-v1':kind==='missions'?'mission-lab-pilot-v1':'interactive-games-pilot-v1'));
   return await internal(stub,kind+'/'+action,{input,actor});
  }catch{return err('Resultado incerto. Confira a nuvem antes de repetir.',503)}
 }
+/** @param {any} storage @param {string} key @param {(xs:any)=>any[]} [recordReader] */
 async function gameLibrary(storage,key,recordReader=gameRecords){
  const meta=await storage.get(key+':meta');
  if(!meta)return {revision:0,records:[]};
@@ -239,13 +240,14 @@ async function gameSave(storage,key,revision,records){
  const chunks=[];let part=[];
  for(const r of records){if(part.length&&new TextEncoder().encode(JSON.stringify([...part,r])).length>64000){chunks.push(part);part=[]}part.push(r)}
  if(part.length)chunks.push(part);
+ /** @type {Record<string,any>} */
  const writes={[key+':meta']:{revision,chunks:chunks.length}};chunks.forEach((x,i)=>writes[key+':'+i]=x);
  await storage.put(writes);
 }
 function pubView(p,digest,now){return {id:digest,gameId:p.gameId,version:p.version,title:p.activity.title,createdAt:p.createdAt,expiresAt:p.expiresAt,revokedAt:p.revokedAt,status:p.revokedAt?'revoked':now>=p.expiresAt?'expired':'active'}}
 const gamePublic=(p,now)=>p&&!p.revokedAt&&now<p.expiresAt;
 export async function gameStorage(storage,action,{actor,input},now=Date.now(),kind='games'){
- const isMission=kind==='missions',prefix=kind+':pub:',recordReader=kind==='lessons'?serverLessonRecords:isMission?serverMissionRecords:gameRecords,sanitizer=kind==='lessons'?(x=>sanitizeLesson(x,sanitizeGame,missionQuiz)):isMission?(x=>sanitizeMission(x,sanitizeGame)):sanitizeGame;
+ const isMission=kind==='missions',prefix=kind+':pub:',recordReader=kind==='studies'?serverStudyRecords:kind==='lessons'?serverLessonRecords:isMission?serverMissionRecords:gameRecords,sanitizer=kind==='studies'?sanitizeStudy:kind==='lessons'?(x=>sanitizeLesson(x,sanitizeGame,missionQuiz)):isMission?(x=>sanitizeMission(x,sanitizeGame)):sanitizeGame;
  if(!input||!GAME_PATHS.includes(action))return err('Requisição inválida');
  if(action==='open'){
   if(!gameToken(input.token))return err('Link inválido ou indisponível',404);
@@ -381,6 +383,33 @@ function serverLessonRecords(xs){
  const records=xs.map(x=>{
   if(!gameId(x?.id)||!Number.isSafeInteger(x.version)||x.version<1||x.version>100000||!gameDate(x.createdAt)||!gameDate(x.updatedAt)||!(x.archivedAt===null||gameDate(x.archivedAt)))throw Error('Registro inválido.');
   return {...sanitizeLesson(x,sanitizeGame,missionQuiz),id:x.id,version:x.version,createdAt:x.createdAt,updatedAt:x.updatedAt,archivedAt:x.archivedAt};
+ }).sort((a,b)=>a.id.localeCompare(b.id));
+ if(new Set(records.map(x=>x.id)).size!==records.length||new TextEncoder().encode(JSON.stringify(records)).length>1500000)throw Error('Acervo duplicado ou acima do limite.');return records;
+}
+
+// Shared Study Lab canonical content; embedded verbatim in Live Worker.
+export const STUDY_FORMAT='anna-eduplay-study-v1',STUDY_LIMIT=40,STUDY_CARD_LIMIT=30;
+const studyText=(x,max,optional=false)=>{if(optional&&(x==null||x===''))return '';if(typeof x!=='string'||!x.trim()||x.trim().length>max)throw Error('Campo ausente ou acima do limite.');return x.trim()};
+export function sanitizeStudy(x){
+ if(!x||x.format!==STUDY_FORMAT||!Array.isArray(x.cards)||!x.cards.length||x.cards.length>STUDY_CARD_LIMIT)throw Error('Informe de 1 a 30 cartões.');
+ const title=studyText(x.title,100),objective=studyText(x.objective,300),subject=studyText(x.subject,80,true),grade=studyText(x.grade,60,true);
+ const cards=x.cards.map(c=>{
+  if(!c||!['flash','choice'].includes(c.type))throw Error('Tipo de cartão inválido.');
+  const base={type:c.type,prompt:studyText(c.prompt,300),explanation:studyText(c.explanation,500,true)};
+  if(c.type==='flash')return {...base,answer:studyText(c.answer,500)};
+  if(!Array.isArray(c.options)||![2,4].includes(c.options.length)||!Number.isInteger(c.correct)||c.correct<0||c.correct>=c.options.length)throw Error('Alternativas ou resposta correta inválidas.');
+  const options=c.options.map(o=>studyText(o,180));if(new Set(options.map(o=>o.toLocaleLowerCase('pt-BR'))).size!==options.length)throw Error('Alternativas duplicadas.');
+  return {...base,options,correct:c.correct};
+ });
+ const result={format:STUDY_FORMAT,title,objective,subject,grade,cards};
+ if(new TextEncoder().encode(JSON.stringify(result)).length>48000)throw Error('Baralho acima do limite.');return result;
+}
+
+function serverStudyRecords(xs){
+ if(!Array.isArray(xs)||xs.length>STUDY_LIMIT)throw Error('Limite de 40 baralhos.');
+ const records=xs.map(x=>{
+  if(!gameId(x?.id)||!Number.isSafeInteger(x.version)||x.version<1||x.version>100000||!gameDate(x.createdAt)||!gameDate(x.updatedAt)||!(x.archivedAt===null||gameDate(x.archivedAt)))throw Error('Registro inválido.');
+  return {...sanitizeStudy(x),id:x.id,version:x.version,createdAt:x.createdAt,updatedAt:x.updatedAt,archivedAt:x.archivedAt};
  }).sort((a,b)=>a.id.localeCompare(b.id));
  if(new Set(records.map(x=>x.id)).size!==records.length||new TextEncoder().encode(JSON.stringify(records)).length>1500000)throw Error('Acervo duplicado ou acima do limite.');return records;
 }

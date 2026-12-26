@@ -17,10 +17,10 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 12); do
-            if curl -fsS --max-time 8 "$API/health" -o health.json && jq -e '.ready and .authBinding and .version=="0.6.0" and .gamesRevision=="r8b" and .missionsRevision=="r10" and .lessonsRevision=="r11"' health.json; then break; fi
+            if curl -fsS --max-time 8 "$API/health" -o health.json && jq -e '.ready and .authBinding and .version=="0.6.0" and .gamesRevision=="r8b" and .missionsRevision=="r10" and .lessonsRevision=="r11" and .studiesRevision=="r12"' health.json; then break; fi
             sleep 10
           done
-          jq -e '.ready and .authBinding and .version=="0.6.0" and .gamesRevision=="r8b" and .missionsRevision=="r10" and .lessonsRevision=="r11"' health.json
+          jq -e '.ready and .authBinding and .version=="0.6.0" and .gamesRevision=="r8b" and .missionsRevision=="r10" and .lessonsRevision=="r11" and .studiesRevision=="r12"' health.json
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$API/games/read")" = 401
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"token":"0000000000000000000000000000000000000000000000000000000000000000"}' "$API/games/open")" = 404
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://invalid.example' -H 'Content-Type: application/json' -d '{}' "$API/games/read")" = 403
@@ -30,4 +30,7 @@ jobs:
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$API/lessons/read")" = 401
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"token":"0000000000000000000000000000000000000000000000000000000000000000"}' "$API/lessons/open")" = 404
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://invalid.example' -H 'Content-Type: application/json' -d '{}' "$API/lessons/read")" = 403
-          echo 'Worker r11 ativo: Live, jogos e missões preservados; aulas protegidas.'
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$API/studies/read")" = 401
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"token":"0000000000000000000000000000000000000000000000000000000000000000"}' "$API/studies/open")" = 404
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://invalid.example' -H 'Content-Type: application/json' -d '{}' "$API/studies/read")" = 403
+          echo 'Worker r12 ativo: Live, jogos, missões e aulas preservados; Study Lab protegido.'
