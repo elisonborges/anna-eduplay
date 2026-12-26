@@ -1,0 +1,9 @@
+# Etapa 3 — Acervo, isolamento e preservação
+- GameLab e anfitrião Live usam exclusivamente o acervo local da conta/organização retornada pelo Portal. Dados locais não são criptografados: dispositivos compartilhados não devem guardar material sensível.
+- O antigo acervo não tem dono identificado. Somente Master pode baixar o backup legado ou copiar seus quizzes/questões para a conta e organização selecionadas, após confirmação explícita. Originais permanecem intactos; rascunhos conflitantes ficam no backup.
+- Quiz Arena sem login usa apenas importações explícitas ou cópias disponibilizadas pelo GameLab. Históricos legados ficam preservados, sem exposição automática.
+- Backup JSON completo da conta/organização e restauração aditiva idempotente; rascunho local nunca substituído pelo backup. A cópia deve ser guardada em HD externo/computador institucional.
+- API privada /v1/eduplay/library: autorização central por requisição, organização selecionada, identidade derivada do JWT, GET última versão e POST versão com controle de concorrência. Histórico append-only em Neon; runtime sem acesso direto à tabela, funções restritas. Nenhuma gravação automática, nenhuma concessão. 
+- Sincronização explícita: recuperar primeiro quando houver revisão remota nova; cópia remota só é enviada por solicitação do autor. Uma operação repetida idêntica não duplica versão. Não habilitar novos perfis/instituições sem autorização.
+- Testes: fixtures de identidade, origem, operação inválida, conflito, migração idempotente, áreas privadas/públicas, SQL em Postgres isolado e Chromium em 5 resoluções.
+- Ordem de publicação: migração aditiva 003, candidato Worker central validado, promoção autorizada, frontend. Não promover sem autorização específica. Nenhum conteúdo real deve ser gravado para testar.

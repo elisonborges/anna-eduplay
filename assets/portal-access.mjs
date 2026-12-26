@@ -19,9 +19,9 @@ const timed=(p)=>new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Er
 const jwtFrom=d=>typeof d==='string'?d:d?.token||d?.data?.token||d?.access_token||d?.data?.session?.access_token;
 export function createPortalAccess({loadSDK=()=>import(SDK),fetcher=fetch,onChange=()=>{}}={}){
  let auth=null,expected=null,selected='',choices=[],generation=0;
- const clear=()=>{generation++;choices=[];selected='';onChange([],null)};
+ const clear=()=>{generation++;choices=[];selected='';onChange([],null,null)};
  async function refresh(){
-  const seq=++generation,previous=selected;choices=[];onChange([],null);
+  const seq=++generation,previous=selected;choices=[];onChange([],null,null);
   try{
    if(!auth)auth=(await timed(loadSDK())).createAuthClient(AUTH);
    const session=await timed(auth.getSession()),current=actor(session);
@@ -41,10 +41,10 @@ export function createPortalAccess({loadSDK=()=>import(SDK),fetcher=fetch,onChan
    const next=scopedContext(await res.json(),current.id),after=actor(await timed(auth.getSession()));
    if(!after||after.id!==current.id||after.email!==current.email||generation!==seq)throw Error('Sessão alterada.');
    choices=next;selected=canUse(next,previous)?previous:next.length===1?next[0].id:'';
-   onChange(choices,selected);return {token,choices,selected};
+   onChange(choices,selected,selected?{userId:expected.id,organizationId:selected,role:choices.find(i=>i.id===selected).role}:null);return {token,choices,selected};
   }catch(e){if(generation===seq)clear();throw e}
  }
- function select(id){selected=canUse(choices,id)?id:'';onChange(choices,selected)}
+ function select(id){selected=canUse(choices,id)?id:'';onChange(choices,selected,selected?{userId:expected.id,organizationId:selected,role:choices.find(i=>i.id===selected).role}:null)}
  async function authorize(id){const result=await refresh();if(!canUse(result.choices,id)||result.selected!==id)throw Error('Organização não autorizada.');return {token:result.token,organizationId:id}}
  return {refresh,clear,select,authorize,selected:()=>selected};
 }

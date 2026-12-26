@@ -8,13 +8,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs
+      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs
       - run: node stop-arena/host/test-lan.mjs
+      - run: PGPASSWORD=fixture psql -h localhost -U postgres -d postgres -f tests/library-db.sql
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
