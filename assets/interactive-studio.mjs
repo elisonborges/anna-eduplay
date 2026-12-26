@@ -1,12 +1,12 @@
 import {actorAllowed,DEMO,TYPES,normalizeActivity,readGames,saveGame,setArchived,copyActivity,importGames,shareFragment} from './interactive-games.mjs?v=8';
 import {mountGame} from './interactive-player.mjs?v=8';
-import {gamesRequest,synchronizeGames,freshPublication} from './interactive-cloud.mjs?v=8b';
+import {gamesRequest,synchronizeGames,freshPublication,gamesReady} from './interactive-cloud.mjs?v=8b';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(label,action)=>{const b=make('button',label,'ig-button ig-secondary');b.type='button';b.onclick=action;return b};
 const blank=()=>({type:'association',title:'',instructions:'',subject:'',grade:'',entries:[{left:'',right:''},{left:'',right:''}]});
 export function initInteractiveStudio(root,authorize){
  if(!root)return {setScope(){}};
- const $=id=>document.getElementById(id);let vault=null,scopeIdentity=null,key='',lastKey='',editing=null,expectedVersion=0,draft=blank(),open=false,epoch=0,shownGames=[],busy=false,cursor=null,pubs=[],pending=null;
+ const $=id=>document.getElementById(id);let vault=null,scopeIdentity=null,key='',lastKey='',editing=null,expectedVersion=0,draft=blank(),open=false,epoch=0,shownGames=[],busy=false,cursor=null,pubs=[],pending=null,cloudReady=false,checking=false;
  const form=$('igEditor'),list=$('igLibrary'),message=$('igStatus'),preview=$('igStudioPreview'),share=$('igShare'),rows=$('igRows');
  function notify(text,error=false){message.textContent=text||'';message.classList.toggle('ig-error',error)}
  function hideOutputs(){preview.hidden=true;preview.replaceChildren();share.hidden=true;$('igShareLink').value='';$('igOpenStudent').removeAttribute('href')}
@@ -43,9 +43,11 @@ export function initInteractiveStudio(root,authorize){
   hideOutputs();$('igShareHeading').textContent='Cópia portátil de teste (não revogável)';const url=new URL('../../interactive-games/',location.href);url.hash=shareFragment(game).slice(1);
   $('igShareLink').value=url.href;$('igOpenStudent').href=url.href;share.hidden=false;notify('Cópia de teste pronta. Compartilhe somente com o público autorizado.');share.scrollIntoView({block:'nearest'});
  }
- function setBusy(active){busy=active;$('igSync').disabled=active;$('igResolve').disabled=active;$('igListPublications').disabled=active;$('igMorePublications').disabled=active;for(const b of list.querySelectorAll('[data-ig-cloud]'))b.disabled=active}
+ function setBusy(active){busy=active;const disabled=active||!cloudReady;$('igSync').disabled=disabled;$('igResolve').disabled=disabled;$('igListPublications').disabled=disabled;$('igMorePublications').disabled=disabled;for(const b of list.querySelectorAll('[data-ig-cloud]'))b.disabled=disabled}
+ async function checkCloud(){if(checking)return;checking=true;$('igCheckCloud').disabled=true;try{cloudReady=await gamesReady();if(current())$('igCloudStatus').textContent=cloudReady?'Nuvem disponível':'Nuvem indisponível. Acervo local e backup disponíveis.'}finally{checking=false;$('igCheckCloud').disabled=false;setBusy(busy)}}
+ $('igCheckCloud').onclick=()=>void checkCloud();
  function context(){assertScope();const scope=key,org=scopeIdentity.organizationId,store=vault;return {store,active:()=>current()&&key===scope,request:(action,payload)=>gamesRequest(action,{authorize,organizationId:org,payload})}}
- async function execute(fn){if(busy)return;let c;try{c=context();setBusy(true);await fn(c)}catch(e){if(c?.active())notify(e.message,true)}finally{setBusy(false)}}
+ async function execute(fn){if(busy||!cloudReady)return;let c;try{c=context();setBusy(true);await fn(c)}catch(e){if(c?.active())notify(e.message,true)}finally{setBusy(false)}}
  async function sync(c,options={}){$('igCloudStatus').textContent='Sincronizando…';try{const result=await synchronizeGames(c.store,c.request,c.active,options);if(c.active()){renderList();$('igResolve').hidden=true;$('igCloudStatus').textContent='Nuvem v'+result.revision+' · '+result.records.length+' jogo(s)';}return result}catch(e){if(c.active()){$('igCloudStatus').textContent='Não sincronizado';$('igResolve').hidden=!e.message.startsWith('Conflito no jogo');}throw e}}
  function publicationLink(token){const url=new URL('../../interactive-games/',location.href);url.hash='p='+token;return url.href}
  async function publish(c,game,days){
@@ -89,7 +91,7 @@ export function initInteractiveStudio(root,authorize){
    info.append(title,make('p',[TYPES[game.type],game.grade||'Sem série',game.entries.length+' item(ns)','v'+game.version,stamp].join(' · '),'ig-muted'));
    const actions=make('div',undefined,'ig-actions');
    if(!game.archivedAt){
-    const publishButton=button('Publicar link',()=>{const days=Number($('igDays').value);if(confirm('Publicar o jogo por '+days+' dia(s)? O link pode ser encaminhado; não inclua informações pessoais.'))void execute(c=>publish(c,game,days))});publishButton.dataset.igCloud='';publishButton.disabled=busy;actions.append(button('Editar',safe(()=>showEditor(game,game.id,game.version))),button('Prévia',safe(()=>showPreview(game))),publishButton,button('Gerar link de teste',safe(()=>makeShare(game))));
+    const publishButton=button('Publicar link',()=>{const days=Number($('igDays').value);if(confirm('Publicar o jogo por '+days+' dia(s)? O link pode ser encaminhado; não inclua informações pessoais.'))void execute(c=>publish(c,game,days))});publishButton.dataset.igCloud='';publishButton.disabled=busy||!cloudReady;actions.append(button('Editar',safe(()=>showEditor(game,game.id,game.version))),button('Prévia',safe(()=>showPreview(game))),publishButton,button('Gerar link de teste',safe(()=>makeShare(game))));
    }
    actions.append(button('Duplicar',safe(()=>{const copy=copyActivity(vault,game.id);renderList();notify('Cópia criada: '+copy.title)})),button(game.archivedAt?'Reativar':'Arquivar',safe(()=>{setArchived(vault,game.id,!game.archivedAt,{version:game.version});renderList();hideOutputs();notify(game.archivedAt?'Atividade reativada.':'Atividade arquivada; histórico preservado. Cópias previamente compartilhadas permanecem válidas.')})));
    row.append(info,actions);list.append(row);
@@ -111,7 +113,7 @@ export function initInteractiveStudio(root,authorize){
  function setScope(identity,choices){
   preserveDraft();epoch++;closeEditor();hideOutputs();list.replaceChildren();notify('');$('igCloudStatus').textContent='';$('igPublicationList').replaceChildren();$('igMorePublications').hidden=true;vault=null;key='';scopeIdentity=null;root.hidden=true;
   if(!actorAllowed(identity,choices))return;
-  try{vault=window.AnnaScopedLibrary.open(localStorage,identity.userId,identity.organizationId);scopeIdentity=identity;key=vault.key;if(lastKey!==key){pubs=[];cursor=null;pending=null;lastKey=key;$('igResolve').hidden=true}root.hidden=false;renderList();if(pubs.length)renderPublications();$('igCloudStatus').textContent=vault.read().gamesCloudRevision!==undefined?'Última nuvem v'+vault.read().gamesCloudRevision:'Ainda não sincronizado';
+  try{vault=window.AnnaScopedLibrary.open(localStorage,identity.userId,identity.organizationId);scopeIdentity=identity;key=vault.key;if(lastKey!==key){pubs=[];cursor=null;pending=null;lastKey=key;$('igResolve').hidden=true}root.hidden=false;renderList();if(pubs.length)renderPublications();$('igCloudStatus').textContent=cloudReady?(vault.read().gamesCloudRevision!==undefined?'Última nuvem v'+vault.read().gamesCloudRevision:'Nuvem disponível'):'Verificando disponibilidade…';setBusy(busy);if(!cloudReady)void checkCloud();
    const stored=JSON.parse(sessionStorage.getItem(draftKey())||'null');if(stored?.draft&&Object.hasOwn(TYPES,stored.draft.type)&&Array.isArray(stored.draft.entries)&&stored.draft.entries.length<=20){showEditor(stored.draft,stored.editing,stored.expectedVersion)}
   }catch(err){root.hidden=false;notify(err.message,true)}
  }
