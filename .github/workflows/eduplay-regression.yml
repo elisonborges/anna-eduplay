@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs tests/gamelab-studio.test.cjs tests/quiz-arena-engine.test.cjs tests/live-room.test.mjs tests/stop-portal.test.mjs tests/interactive-games.test.mjs tests/interactive-cloud.test.mjs tests/cardscan.test.mjs
+      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs tests/gamelab-studio.test.cjs tests/quiz-arena-engine.test.cjs tests/live-room.test.mjs tests/stop-portal.test.mjs tests/interactive-games.test.mjs tests/interactive-cloud.test.mjs tests/cardscan.test.mjs tests/mission-lab.test.mjs
       - run: node stop-arena/host/test-lan.mjs
       - run: PGPASSWORD=fixture psql -h localhost -U postgres -d postgres -f tests/library-db.sql
       - uses: actions/setup-python@v5
@@ -41,3 +41,4 @@ jobs:
       - run: python tests/browser-interactive-games.py
       - run: python tests/browser-games-cloud.py
       - run: python tests/browser-cardscan.py
+      - run: python tests/browser-mission-lab.py
