@@ -32,16 +32,16 @@ try:
         assert page.locator('#csPrintCards .cs-print-card').count()==4
         assert '1 folha(s) A4' in page.locator('#csPrintCount').inner_text()
         # Check the print-only sheet and real raster copy, without sending anything to a printer.
-        page.evaluate("""window.print=()=>{const c=document.querySelector('#csPrintDocument canvas'); window.__printCheck={count:document.querySelectorAll('#csPrintDocument .cs-print-card').length,black:c.getContext('2d').getImageData(45,45,1,1).data[0]===0}}""")
+        page.evaluate("""()=>{window.print=()=>{const c=document.querySelector('#csPrintDocument canvas'); window.__printCheck={count:document.querySelectorAll('#csPrintDocument .cs-print-card').length,black:c.getContext('2d').getImageData(45,45,1,1).data[0]===0}}}""")
         page.locator('#csPrint').click();assert page.evaluate('window.__printCheck')=={'count':4,'black':True}
-        page.locator('#csClosePrint').click();page.locator('#csCount').fill('3')
+        page.locator('#csClosePrint').click();page.locator('#csCount').fill('3');print('OK cartões e impressão',flush=True)
         # First validate synthetic camera path and actual detector; no external video upload.
         page.locator('#csDemo').click();page.locator('#csRun').wait_for(state='visible')
         page.locator('#csCameraStart').click();page.locator('#csVideo').wait_for(state='visible',timeout=20000)
         page.locator('#csDetected').get_by_text('001 · A',exact=True).wait_for(timeout=20000)
         page.locator('#csDetected').get_by_text('002 · B',exact=True).wait_for(timeout=20000)
         page.locator('#csCameraStop').click();assert not page.locator('#csVideo').is_visible()
-        page.locator('#csApply').click();assert '2 / 3' in page.locator('#csCoverage').inner_text()
+        page.locator('#csApply').click();assert '2 / 3' in page.locator('#csCoverage').inner_text();print('OK câmera sintética e confirmação',flush=True)
         # Existing response cannot be overwritten automatically. Simulated image adds card 3.
         page.locator('#csSample').click();page.locator('#csDetected').get_by_text('003 · C',exact=True).wait_for(timeout=15000)
         page.locator('#csApply').click();assert '3 / 3' in page.locator('#csCoverage').inner_text()
@@ -57,7 +57,7 @@ try:
         page.locator('#csImage').set_input_files({'name':'marker-1.png','mimeType':'image/png','buffer':base64.b64decode(png)})
         page.locator('#csDetected').get_by_text('001 · A',exact=True).wait_for(timeout=15000)
         page.locator('#csApply').click();page.locator('#csAdvance').click();page.locator('#csResults').wait_for(state='visible')
-        assert 'SIMULAÇÃO' in page.locator('#csReportSummary').inner_text()
+        assert 'SIMULAÇÃO' in page.locator('#csReportSummary').inner_text();print('OK imagem, rodada, relatório',flush=True)
         with page.expect_download() as d:page.locator('#csExport').click()
         assert 'simulacao' in d.value.suggested_filename
         # Scope hides local sessions and camera; same account can resume history.
@@ -72,7 +72,7 @@ try:
         page.locator('#saveQuiz').click();page.locator('#quizList').get_by_text('QA CardScan do acervo',exact=True).wait_for()
         page.locator('#csRefresh').click();page.locator('#csQuiz').select_option(label='QA CardScan do acervo · 1 questão(ões)')
         page.locator('#csCount').fill('2');page.locator('#csStart').click()
-        assert 'Qual é a primeira letra?' in page.locator('#csQuestion').inner_text()
+        assert 'Qual é a primeira letra?' in page.locator('#csQuestion').inner_text();print('OK quiz real reaproveitado',flush=True)
         page.locator('#csManualCard').select_option('1');page.locator('#csManualChoice').select_option('0');page.locator('#csManualSubmit').click()
         for width in [390,768,1024,1440,1600]:
             page.set_viewport_size({'width':width,'height':900})
