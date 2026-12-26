@@ -39,15 +39,24 @@ try:
    page.locator('#eduplayOrganization').select_option('fixture-a')
    page.locator('#gamelab').wait_for(state='visible')
    data={'name':'quizzes.json','mimeType':'application/json','buffer':json.dumps({'quizzes':[new]}).encode()}
+   assert page.locator('#quizList').get_by_text('Existente').count()==0
    page.locator('#importQuizzes').set_input_files(data)
-   page.wait_for_function('JSON.parse(localStorage.getItem("anna-eduplay-quizzes-v1")).length===2')
+   page.wait_for_function('document.querySelector("#quizList").textContent.includes("Importado")')
    page.locator('#importQuizzes').set_input_files(data)
    page.wait_for_timeout(150)
-   assert page.evaluate('JSON.parse(localStorage.getItem("anna-eduplay-quizzes-v1"))')[0]==old
-   assert page.evaluate('JSON.parse(localStorage.getItem("anna-eduplay-quizzes-v1")).length')==2
+   key='anna-eduplay-library-v2:'+uid+':fixture-a'
+   assert len(page.evaluate('k=>JSON.parse(localStorage.getItem(k)).quizzes',key))==1
+   assert page.evaluate('JSON.parse(localStorage.getItem("anna-eduplay-quizzes-v1"))')==[old]
+   page.locator('#eduplayOrganization').select_option('fixture-b')
+   assert page.locator('#quizList').get_by_text('Importado').count()==0
+   page.locator('#eduplayOrganization').select_option('fixture-a')
+   assert page.locator('#quizList').get_by_text('Importado').is_visible()
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    page.goto(origin+'/quiz-arena/')
-   assert page.locator('#arenaList').get_by_text('Importado').is_visible()
+   assert page.locator('#arenaList').get_by_text('Importado').count()==0
+   assert page.locator('#arenaList').get_by_text('Existente').count()==0
+   page.locator('#arenaImport').set_input_files(data)
+   page.wait_for_function('document.querySelector("#arenaImportStatus").textContent.includes("1 quiz")')
    page.locator('#arenaImport').set_input_files(data)
    page.wait_for_function('document.querySelector("#arenaImportStatus").textContent.includes("1 já existente")')
    page.locator('#arenaList .quiz-row').filter(has_text='Importado').get_by_role('button',name='Jogar').click()
@@ -56,7 +65,7 @@ try:
    assert 'Você acertou 1 de 1' in page.locator('#arenaQuestion').inner_text()
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    assert not errors,errors
-   print(f'{width}px: bloqueio visual sem sessão, importação em 2 rotas, repetição, jogo e resultado OK',flush=True)
+   print(f'{width}px: bloqueio sem sessão, isolamento A/B, legado preservado, Arena explícita, jogo e resultado OK',flush=True)
    ctx.close()
   browser.close()
 finally:server.terminate();server.wait()
