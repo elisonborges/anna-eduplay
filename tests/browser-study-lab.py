@@ -53,7 +53,7 @@ try:
         for width in [390,768,1024,1440,1600]:
             page.set_viewport_size({'width':width,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth+1'),f'Overflow {width}'
         page.locator('#slSync').click();page.get_by_text('Baralhos sincronizados; outros acervos preservados.',exact=True).wait_for(timeout=30000)
-        page.locator('#slLibrary').get_by_role('button',name='Publicar baralho').click();page.locator('#slShare').wait_for(state='visible',timeout=30000)
+        assert page.locator('#slDays').input_value()=='90';page.locator('#slLibrary').get_by_role('button',name='Publicar baralho').click();page.locator('#slShare').wait_for(state='visible',timeout=30000)
         url=page.locator('#slShareLink').input_value();assert url.startswith(origin+'/study-lab/#p=')
         print('OK autoria, reaproveitamento, nuvem e publicação',flush=True)
         student=browser.new_context(viewport={'width':390,'height':900});student.route('**/*',fixture);s=student.new_page();s.goto(url)

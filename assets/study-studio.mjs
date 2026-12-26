@@ -1,7 +1,7 @@
 import {actorAllowed} from './interactive-games.mjs?v=8';
 import {STUDY_FORMAT,DEMO_STUDY,cardsFromQuestions,normalizeStudy,readStudies,saveStudy,archiveStudy,importStudies} from './study-engine.mjs?v=12';
 import {mountStudy} from './study-player.mjs?v=12';
-import {studiesReady,studyRequest,syncStudies,freshStudyToken} from './study-cloud.mjs?v=12';
+import {studiesReady,studyRequest,syncStudies,freshStudyToken} from './study-cloud.mjs?v=12b';
 const clone=x=>JSON.parse(JSON.stringify(x)),types={flash:'Cartão de memória',choice:'Múltipla escolha / verdadeiro ou falso'};
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(label,fn,cls='ig-button ig-secondary')=>{const b=el('button',label,cls);b.type='button';b.onclick=fn;return b};
