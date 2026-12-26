@@ -51,7 +51,40 @@ try:
    assert page.locator('#quizList').get_by_text('Importado').count()==0
    page.locator('#eduplayOrganization').select_option('fixture-a')
    assert page.locator('#quizList').get_by_text('Importado').is_visible()
+   original_id=page.evaluate('k=>JSON.parse(localStorage.getItem(k)).quizzes[0].id',key)
+   page.locator('#quizList .quiz-row').filter(has_text='Importado').get_by_role('button',name='Editar',exact=True).click()
+   page.locator('#quizTitle').fill('Quiz revisado')
+   page.locator('#quizGrade').fill('3º ano')
+   page.locator('#quizTags').fill('revisão, animais')
+   page.locator('#saveToBank').click()
+   page.wait_for_function('document.querySelector("#bankMessage").textContent.includes("adicionada")')
+   page.locator('#cancelEdit').click()
+   page.locator('#continueDraft').click()
+   assert page.locator('#quizTitle').input_value()=='Quiz revisado'
+   assert page.locator('#quizGrade').input_value()=='3º ano'
+   page.locator('#saveQuiz').click()
+   page.wait_for_function('document.querySelector("#quizList").textContent.includes("Quiz revisado")')
+   after=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',key)
+   assert len(after['quizzes'])==1 and after['quizzes'][0]['id']==original_id and after['quizzes'][0]['tags']==['revisão','animais'] and after['draft'] is None
+   row=page.locator('#quizList .quiz-row').filter(has_text='Quiz revisado')
+   row.get_by_role('button',name='Arquivar',exact=True).click()
+   page.locator('#quizState').select_option('archived')
+   assert row.is_visible()
+   row.get_by_role('button',name='Restaurar',exact=True).click()
+   page.locator('#quizState').select_option('active')
+   row.get_by_role('button',name='Disponibilizar no Quiz Arena').click()
+   page.wait_for_function('document.querySelector("#quizList").textContent.includes("Cópia local disponível")')
+   row.get_by_role('button',name='Retirar cópia local').click()
+   page.wait_for_function('!document.querySelector("#quizList").textContent.includes("Cópia local disponível")')
+   page.locator('#openBank').click()
+   assert page.locator('#bankPanel').is_visible()
+   select=page.locator('#bankResults input[type=checkbox]').first
+   select.check()
+   page.locator('#newBankQuiz').click()
+   assert page.locator('#editor').is_visible() and page.locator('#questions .game-question').count()==1
+   assert page.locator('#questions .prompt').input_value()=='Animal?'
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+
    page.goto(origin+'/quiz-arena/')
    assert page.locator('#arenaList').get_by_text('Importado').count()==0
    assert page.locator('#arenaList').get_by_text('Existente').count()==0
@@ -65,7 +98,7 @@ try:
    assert 'Você acertou 1 de 1' in page.locator('#arenaQuestion').inner_text()
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    assert not errors,errors
-   print(f'{width}px: bloqueio sem sessão, isolamento A/B, legado preservado, Arena explícita, jogo e resultado OK',flush=True)
+   print(f'{width}px: bloqueio sem sessão, isolamento A/B, edição/rascunho, arquivo, publicação/retirada, banco reutilizado, Arena e resultado OK',flush=True)
    ctx.close()
   browser.close()
 finally:server.terminate();server.wait()
