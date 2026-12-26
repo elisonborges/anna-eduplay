@@ -12,5 +12,9 @@ tag = "v1"
 new_sqlite_classes = ["EduPlayRoom"]
 
 # No host JWT or credential is embedded in the client. Existing SQLite class and migration tag stay unchanged.
-# Optional CENTRAL_AUTH service binding to anna-one-auditoria for same-account authorization.
+[[services]]
+binding = "CENTRAL_AUTH"
+service = "anna-one-auditoria"
+
+# Private same-account central authorization; preserve SESSIONS and its migration.
 # Custom domain eduplay-live.annaone.com.br must be configured separately in Cloudflare.
