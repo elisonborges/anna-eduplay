@@ -27,6 +27,7 @@ try:
         page.locator('#eduplayOrganization').wait_for(timeout=15000);assert not page.locator('#cardScan').is_visible()
         page.locator('#eduplayOrganization').select_option('other');assert not page.locator('#cardScan').is_visible()
         page.locator('#eduplayOrganization').select_option('anna');page.locator('#cardScan').wait_for(state='visible')
+        page.wait_for_function('Math.abs(document.querySelector("#cardScan").getBoundingClientRect().top)<100 && document.querySelector("#cardScan").getClientRects().length>0')
         page.on('dialog',lambda x:x.accept())
         page.locator('#csCount').fill('4');page.locator('#csPreparePrint').click();page.locator('#csPrintPreview').wait_for(state='visible')
         assert page.locator('#csPrintCards .cs-print-card').count()==4
