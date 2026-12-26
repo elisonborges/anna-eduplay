@@ -43,22 +43,27 @@ const KEY='anna.stoparena.tournament.host.';
 const codeInput=document.getElementById('code'),panel=document.getElementById('panel'),status=document.getElementById('status');
 const params=new URLSearchParams(location.search);
 codeInput.value=(params.get('evento')||'').toUpperCase().slice(0,7);
-let event=null,pollTimer=null,busy=false;
+let event=null,pollTimer=null,busy=false,portalAllowed=false,portalClient;
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const token=()=>{try{return sessionStorage.getItem(KEY+event?.code)||''}catch{return ''}};
 const notice=(value)=>{status.textContent=value||''};
 async function request(data){
+ const headers={'Content-Type':'application/json'};
+ if(data.op==='manage'||event?.portalManaged&&['startBracket','reportMatch'].includes(data.op)){
+  if(!portalClient)portalClient=(await import('../../../assets/stop-portal.mjs?v=7b')).centralStopPortal();
+  const credential=await portalClient.credential();headers.Authorization='Bearer '+credential.token;data={...data,organizationId:credential.organizationId};
+ }
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),14000);
  try{
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit',signal:controller.signal});
+  const r=await fetch(API,{method:'POST',headers,body:JSON.stringify(data),credentials:'omit',signal:controller.signal});
   const result=await r.json().catch(()=>({}));
-  if(!r.ok)throw Error(result.error||'Erro de comunicação ('+r.status+')');
+  if(!r.ok){if(event?.portalManaged&&[401,403].includes(r.status)){portalAllowed=false;portalClient?.clear();view()}throw Error(result.error||'Erro de comunicação ('+r.status+')');}
   return result;
  }finally{clearTimeout(timeout)}
 }
 function view(){
  if(!event)return;
- const teams=event.teams||[],bracket=event.bracket,manage=!!token();
+ const teams=event.teams||[],bracket=event.bracket,manage=event.portalManaged?portalAllowed:!!token();
  panel.hidden=false;
  let output='<section class="panel"><h2>🏟️ '+esc(event.name)+'</h2><div class="summary">'+
  '<span class="pill">🔑 '+esc(event.code)+'</span><span class="pill">👥 '+teams.length+'/50 equipes</span>'+
@@ -66,10 +71,11 @@ function view(){
  '<p class="info">Categorias: '+(event.config?.categories||[]).map(esc).join(' · ')+
  ' | '+event.config?.rounds+' rodada(s) de '+event.config?.duration+'s por partida</p>'+
  '<p><a class="action" href="../eventos/?evento='+encodeURIComponent(event.code)+'">Ver equipes e inscrições</a></p></section>';
+ if(event.portalManaged&&!manage)output+='<section class="panel"><p class="info">Consulta disponível. Para administrar, autentique-se no <a href="https://annaone.com.br/app/login-neon.html">Portal AnnA One</a>.</p><button id="managePortal">Validar acesso do organizador</button></section>';
  if(!bracket){
   output+='<section class="panel"><h2>🎲 Preparar chaveamento</h2><p>Após inscrever as equipes, encerre as inscrições para sortear confrontos eliminatórios. A partir daí, não será possível adicionar equipes.</p>'+
    (manage?'<div class="control"><p>Equipes inscritas: <strong>'+teams.length+'</strong>. Mínimo de 2.</p><button id="start" '+(teams.length<2?'disabled':'')+'>Encerrar inscrições e sortear</button></div>':
-   '<p class="info">O sorteio é exclusivo do navegador que criou este campeonato. Não há controle de organizador nesta sessão.</p>')+'</section>';
+   '<p class="info">Somente o organizador autorizado pode sortear. Os campeonatos antigos continuam no navegador original.</p>')+'</section>';
  }else{
   if(bracket.champion)output+='<div class="champion">🏆 Campeã: '+esc(bracket.teams[bracket.champion]||'')+
    '<p>🥈 Vice-campeã: '+esc(bracket.teams[bracket.runnerUp]||'')+'</p></div>';
@@ -97,7 +103,7 @@ async function open(){
  if(!/^[A-HJ-NP-Z2-9]{7}$/.test(code))return notice('Informe um código válido de 7 caracteres.');
  notice('Carregando campeonato...');
  try{
-  event=(await request({op:'state',code})).event;view();
+  event=(await request({op:'state',code})).event;portalAllowed=false;view();
   history.replaceState(null,'',location.pathname+'?evento='+code);
   notice('Painel carregado. Atualização automática a cada 5 segundos.');
   clearInterval(pollTimer);
@@ -107,6 +113,10 @@ async function open(){
 document.getElementById('open').addEventListener('click',open);
 codeInput.addEventListener('input',()=>codeInput.value=codeInput.value.toUpperCase());
 panel.addEventListener('click',async e=>{
+ if(e.target.id==='managePortal'&&event?.portalManaged&&!busy){
+  busy=true;try{portalAllowed=(await request({op:'manage',code:event.code})).authorized===true;view();notice(portalAllowed?'Acesso institucional autorizado.':'Acesso não autorizado.')}catch(error){portalAllowed=false;view();notice(error.message)}finally{busy=false}
+  return;
+ }
  if(e.target.id!=='start'||busy||!event)return;
  if(!confirm('Encerrar inscrições e sortear os confrontos? Esta ação não pode ser desfeita.'))return;
  busy=true;
