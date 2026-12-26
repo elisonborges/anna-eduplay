@@ -19,7 +19,9 @@ const json=(res,body,status=200)=>{res.writeHead(status,{'Content-Type':'applica
 const html=(res,body)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(body)};
 function addresses(){
  const ips=[];
- for(const list of Object.values(os.networkInterfaces()))for(const item of list||[])
+ let interfaces;
+ try{interfaces=os.networkInterfaces()}catch(err){console.warn('Não foi possível listar endereços de rede. O acesso local continua disponível.');return ips;}
+ for(const list of Object.values(interfaces))for(const item of list||[])
   if(item.family==='IPv4'&&!item.internal)ips.push(item.address);
  return [...new Set(ips)];
 }
