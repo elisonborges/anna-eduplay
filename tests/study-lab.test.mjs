@@ -66,8 +66,15 @@ test('HTTP gateway routes study and game to distinct existing DO names; denies f
  assert.equal((await worker.fetch(req('studies/read',{},true,'https://evil.example'),env)).status,403);
  assert.equal((await worker.fetch(req('studies/sync',{revision:0,records:[base]}),env)).status,200);
  assert.equal((await worker.fetch(req('games/read'),env)).status,200);
- assert.equal((await worker.fetch(req('missions/read'),env)).status,200);assert.equal((await worker.fetch(req('lessons/read'),env)).status,200);assert.deepEqual(names,['study-lab-pilot-v1','interactive-games-pilot-v1','mission-lab-pilot-v1','interactive-lessons-pilot-v1']);assert.equal((await worker.fetch(new Request('https://worker/health'),env).then(r=>r.json())).studiesRevision,'r12');
+ assert.equal((await worker.fetch(req('missions/read'),env)).status,200);assert.equal((await worker.fetch(req('lessons/read'),env)).status,200);assert.deepEqual(names,['study-lab-pilot-v1','interactive-games-pilot-v1','mission-lab-pilot-v1','interactive-lessons-pilot-v1']);assert.equal((await worker.fetch(new Request('https://worker/health'),env).then(r=>r.json())).studiesRevision,'r12b');
 });
 test('student fetch uses token in POST only, no bearer or identity; revoked error blocks',async()=>{
  const token=freshStudyToken();const r=await openStudy('#p='+token,async(u,o)=>{assert.ok(u.endsWith('/studies/open'));assert.equal(o.headers.Authorization,undefined);assert.deepEqual(JSON.parse(o.body),{token});return Response.json({activity:normalizeStudy(DEMO_STUDY),expiresAt:Date.now()+10000})});assert.deepEqual(r.study,normalizeStudy(DEMO_STUDY));await assert.rejects(openStudy('#p='+token,async()=>Response.json({error:'Link revogado'},{status:404})),/revogado/);
+});
+
+test('long study publication supports successive 30-day intervals without extending other modules',async()=>{
+ const s=storage();await data(s,'sync',{revision:0,records:[base]});const now=1000,token=freshStudyToken();
+ for(const days of [90,180,365]){const t=days===90?token:freshStudyToken(),p=await data(s,'publish',{id:base.id,version:1,days,token:t});assert.equal(p.expiresAt,now+days*86400000);assert.equal((await call(s,'open',{token:t},null,now+(days-1)*86400000)).status,200);assert.equal((await call(s,'open',{token:t},null,p.expiresAt)).status,404)}
+ assert.equal((await call(s,'publish',{id:base.id,version:1,days:366,token:freshStudyToken()})).status,400);
+ for(const kind of ['games','missions','lessons'])assert.equal((await call(s,'publish',{id:base.id,version:1,days:90,token:freshStudyToken()},actor,now,kind)).status,400);
 });
