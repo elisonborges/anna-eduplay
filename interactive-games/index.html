@@ -6,9 +6,11 @@
 <script type="module">
 import {DEMO,readFragment} from '../assets/interactive-games.mjs?v=8';
 import {mountGame} from '../assets/interactive-player.mjs?v=8';
+import {openPublication} from '../assets/interactive-cloud.mjs?v=8b';
 const player=document.getElementById('igPlayer'),error=document.getElementById('igError'),demo=document.getElementById('igDemo');
-function load(){player.replaceChildren();error.hidden=true;demo.hidden=true;try{if(location.hash)mountGame(player,readFragment(location.hash));else demo.hidden=false}catch(e){error.textContent=e.message;error.hidden=false;demo.hidden=false}}
-document.getElementById('igDemoButton').onclick=()=>{error.hidden=true;demo.hidden=true;mountGame(player,DEMO)};
+let generation=0;async function load(){const seq=++generation,fragment=location.hash;player.replaceChildren();error.hidden=true;demo.hidden=true;try{if(fragment.startsWith('#p=')){player.textContent='Consultando publicação…';const result=await openPublication(fragment);if(seq!==generation)return;player.replaceChildren();mountGame(player,result.activity); }else if(fragment)mountGame(player,readFragment(fragment));else demo.hidden=false}catch(e){if(seq!==generation)return;player.replaceChildren();error.textContent=e.message;error.hidden=false;demo.hidden=false}}
+document.getElementById('igDemoButton').onclick=()=>{generation++;error.hidden=true;demo.hidden=true;mountGame(player,DEMO)};
 document.querySelector('.ig-skip').addEventListener('click',e=>{e.preventDefault();document.getElementById('conteudo').focus();document.getElementById('conteudo').scrollIntoView({block:'start'});});
+player.addEventListener('click',e=>{if(location.hash.startsWith('#p=')&&e.target.closest('button')?.textContent==='Refazer atividade'){e.stopImmediatePropagation();void load()}},true);
 window.addEventListener('hashchange',load);load();
 </script></body></html>

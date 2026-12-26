@@ -1,0 +1,27 @@
+name: EduPlay Live — validação da publicação
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['live/worker.js']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Conferir API de jogos e preservar Live
+        env:
+          API: https://anna-eduplay-live.elisonborg.workers.dev
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 8 "$API/health" -o health.json && jq -e '.ready and .authBinding and .version=="0.6.0" and .gamesRevision=="r8b"' health.json; then break; fi
+            sleep 10
+          done
+          jq -e '.ready and .authBinding and .version=="0.6.0" and .gamesRevision=="r8b"' health.json
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$API/games/read")" = 401
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"token":"0000000000000000000000000000000000000000000000000000000000000000"}' "$API/games/open")" = 404
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://invalid.example' -H 'Content-Type: application/json' -d '{}' "$API/games/read")" = 403
+          echo 'Worker r8b ativo: Live preservado, leitura privada, link inexistente e CORS protegidos.'
