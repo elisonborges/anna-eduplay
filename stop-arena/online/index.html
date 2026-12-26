@@ -210,6 +210,11 @@ footer{border-top:1px solid #ddd1f4;text-align:center;color:#53627c;padding:14px
 @keyframes stopwheelspin{to{transform:rotate(360deg)}}
 @keyframes stopwheelcounter{to{transform:rotate(-360deg)}}
 @media(prefers-reduced-motion:reduce){.online-wheel.spinning,.online-wheel.spinning strong{animation:none}}
+/* Etapa 7: modo compacto, sem rolagem horizontal da página. */
+.organizer-config,.organizer-content,.panel,.lobby-layout>*{min-width:0}
+.lobby-details{display:flex;flex-wrap:wrap;gap:4px;overflow-wrap:anywhere}
+.organizer-shortcuts .btn{min-height:38px;padding:8px 12px}
+@media(max-width:640px){.organizer-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.organizer-shortcuts .btn{white-space:normal;text-align:center}.fieldrow>*{min-width:0}.lobby-details{font-size:12px}.lobby-pin strong{overflow-wrap:anywhere}}
 </style></head>
 <body><header><div class="header"><div class="brand">🎉 Stop Arena <small>AnnA EduPlay · Cooperativo Online 🌐</small></div><a href="../">← Voltar ao jogo</a></div></header>
 <main id="app" aria-live="polite"><h1>🤝 Preparando a sala online</h1></main>
@@ -238,7 +243,10 @@ const championshipMode=/^[A-HJ-NP-Z2-9]{7}$/.test(queryEvent);
 const entry={emoji:'😀',name:'',team:'',teacherPlays:false,chatAllowed:true,mode:'recreativo',eventCode:championshipMode?queryEvent:'',rounds:3,duration:90,joinCode:upper(queryCode).slice(0,7),joinName:''};
 let categories=[];
 let letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-let session=null,room=null,interval=null,timer=null,checking=false,working=false,lastError='',hints={},drafts=new Map(),seenVersion=-1,screen='',lobbyDraft='';
+let session=null,room=null,interval=null,timer=null,checking=false,working=false,lastError='',hints={},drafts=new Map(),seenVersion=-1,screen='',lobbyDraft='',answerChain=Promise.resolve(),failedAnswers=new Map();
+const roundIdentity=r=>r? r.code+':'+(r.roundKey||r.round):'';
+const roundFields=r=>r?.roundKey?{roundKey:r.roundKey}:{};
+function clearDrafts(){for(const item of drafts.values())clearTimeout(item.timer);drafts.clear();failedAnswers.clear();}
 try{
  const saved=JSON.parse(sessionStorage.getItem(KEY)||'null');
  if(saved?.code&&saved?.token&&(!queryCode||upper(queryCode)===saved.code))session=saved;
@@ -246,7 +254,7 @@ try{
 }catch{}
 const status=(msg,isError=false)=>{let el=document.getElementById('status');if(el){el.textContent=msg||'';el.className='status'+(isError?' error':'');el.hidden=!msg}};
 const saveSession=()=>{try{sessionStorage.setItem(KEY,JSON.stringify(session))}catch{}};
-const reset=()=>{session=null;room=null;screen='';seenVersion=-1;clearInterval(interval);clearInterval(timer);interval=null;timer=null;try{sessionStorage.removeItem(KEY)}catch{};renderEntry()};
+const reset=()=>{clearDrafts();session=null;room=null;screen='';seenVersion=-1;clearInterval(interval);clearInterval(timer);interval=null;timer=null;try{sessionStorage.removeItem(KEY)}catch{};renderEntry()};
 async function checkReadiness(){
  const el=document.getElementById('readiness');if(!el)return;
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
@@ -328,7 +336,7 @@ async function enter(op){
  if(op==='join'&&(!entry.joinName.trim()||!/^[A-HJ-NP-Z2-9]{7}$/.test(upper(entry.joinCode)))){status('Informe seu nome e um código válido de 7 caracteres.',true);return}
  working=true;status('Conectando à sala...');
  try{
-  const payload=op==='create'?{op,name:upper(entry.name.trim()),team:upper(entry.team.trim()),eventCode:isLocal?'':(championshipMode?entry.eventCode:''),emoji:isLocal?undefined:entry.emoji,teacherPlays:isLocal?true:entry.teacherPlays,chatAllowed:isLocal?false:entry.chatAllowed,categories,letters,rounds:entry.rounds,duration:entry.duration}:{op,code:upper(entry.joinCode),name:entry.joinName.trim()};
+  const payload=op==='create'?{op,name:upper(entry.name.trim()),team:upper(entry.team.trim()),eventCode:isLocal?'':(championshipMode?entry.eventCode:''),emoji:isLocal?undefined:entry.emoji,mode:entry.mode,teacherPlays:isLocal?true:entry.teacherPlays,chatAllowed:isLocal?false:entry.chatAllowed,categories,letters,rounds:entry.rounds,duration:entry.duration}:{op,code:upper(entry.joinCode),name:entry.joinName.trim()};
   const data=await request(payload);
   session={code:data.room.code,token:data.token};saveSession();room=data.room;lastError='';seenVersion=-1;renderRoom();startPolling();
  }catch(error){status(error.message,true)}finally{working=false}
@@ -346,7 +354,7 @@ async function share(){
 }
 function downloadMatchReport(){
  if(!room||room.stage!=='end')return;
- const rows=[['RELATÓRIO STOP ARENA'],['Sala',room.team],['PIN',room.code],
+ const rows=[['RELATÓRIO STOP ARENA'],['Sala',room.team],['PIN',room.code],['Modalidade',room.mode==='educacional'?'Educacional':room.mode==='recreativo'?'Recreativo':'Não registrada'],
   ['Rodadas concluídas',room.history.length],['Pontos coletivos',room.score],
   ['Situação',room.finishedEarly?'Encerrada pelo anfitrião':'Concluída'],[],
   ['JOGADORES','PONTUAÇÃO']];
@@ -356,7 +364,8 @@ function downloadMatchReport(){
  }else rows.push(['Pontuação individual não disponível nesta partida']);
  rows.push([],['RODADA','LETRA','RESPOSTAS VÁLIDAS','PONTOS COLETIVOS']);
  room.history.forEach(r=>rows.push([r.round,r.letter,r.valid,r.score]));
- const csv='\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const safeCell=value=>{let text=String(value??'');if(/^[\s]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
+ const csv='\uFEFF'+rows.map(row=>row.map(safeCell).join(';')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='stop-arena-relatorio-'+room.code+'.csv';
@@ -364,7 +373,9 @@ function downloadMatchReport(){
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function setRoom(next){
- if(!next)return;
+ if(!next||!session||next.code!==session.code)return;
+ if(room?.code===next.code&&Number(next.version)<Number(room.version))return;
+ if(room&&(roundIdentity(room)!==roundIdentity(next)||room.stage==='game'&&next.stage!=='game'))clearDrafts();
  const changed=!room||room.version!==next.version||room.stage!==next.stage;
  if(room&&(room.code!==next.code||room.round!==next.round||room.stage==='review'&&next.stage!=='review'))hints={};
  const oldStage=room?.stage;room=next;
@@ -400,7 +411,7 @@ async function act(action,extra={}){
  if(!session||working)return;
  working=true;
  try{
-  const result=await request({op:'action',...session,action,...extra});
+  const result=await request({op:'action',...session,action,...roundFields(room),...extra});
   setRoom(result.room);lastError='';status('');
  }catch(error){status(error.message,true)}
  finally{working=false}
@@ -435,12 +446,12 @@ function renderRoom(){
    '<div class="waiting-exit">'+btn('Sair da sala','leave','small')+'</div></section>';
  }else{
   body='<div class="lobby-hero"><div><span>● ANTESSALA · ORGANIZADOR</span><h1>'+esc(room.team)+'</h1><p>Os jogadores estão entrando na sala.</p></div>'+
-    '<div class="lobby-pin"><small>PIN DE ACESSO</small><strong>'+esc(room.code)+'</strong><small>'+room.members.length+' de 50 participantes</small></div></div>'+
+    '<div class="lobby-pin"><small>PIN DE ACESSO</small><strong>'+esc(room.code)+'</strong><small>'+room.members.length+' de '+(room.capacity||(isLocal?6:50))+' participantes</small></div></div>'+
     '<div class="lobby-actions-summary"><div class="lobby-links">'+btn('📋 Copiar PIN','copyPin','small')+
     btn('🔗 Compartilhar convite','share','primary')+
     '<a class="btn green" href="'+esc(link())+'">Link dos participantes</a></div>'+
-    '<div class="lobby-details">🎯 '+room.categories.length+' categorias · 🔁 '+room.rounds+' rodadas · ⏱️ '+room.duration+'s</div></div>'+
-    '<div class="lobby-layout"><section class="panel"><div class="lobby-heading"><h2>👥 Participantes ('+room.members.length+'/50)</h2>'+
+    '<div class="lobby-details">'+(room.mode==='educacional'?'Educacional · ':room.mode==='recreativo'?'Recreativo · ':'')+'🎯 '+room.categories.length+' categorias · 🔁 '+room.rounds+' rodadas · ⏱️ '+room.duration+'s</div></div>'+
+    '<div class="lobby-layout"><section class="panel"><div class="lobby-heading"><h2>👥 Participantes ('+room.members.length+'/'+(room.capacity||(isLocal?6:50))+')</h2>'+
     btn('Sair do aparelho','leave','small')+'</div>'+
     '<div class="lobby-player-row">'+room.members.map(m=>'<div class="lobby-player"><span class="lobby-avatar">'+esc(m.emoji||'😀')+'</span><span class="lobby-player-name"><strong>'+esc(m.name)+'</strong><small>'+(m.id===room.viewer?'Você · Anfitrião':m.plays===false?'Anfitrião · organizador':'Jogador')+'</small></span>'+
     (m.id!==room.viewer?'<button class="btn lobby-remove" data-kick="'+esc(m.id)+'" data-kick-name="'+esc(m.name)+'">Remover</button>':'')+'</div>').join('')+'</div>'+
@@ -616,26 +627,42 @@ function startTimer(){
  };
  update();timer=setInterval(update,250);
 }
+function enqueueAnswer(index,item){
+ const task=answerChain.then(async()=>{
+  if(!session||session.token!==item.token||room?.stage!=='game'||roundIdentity(room)!==item.round)return;
+  try{
+   const data=await request({op:'action',...session,action:'answer',...item.fields,index,value:item.value});
+   if(session?.token===item.token&&roundIdentity(room)===item.round){failedAnswers.delete(index);setRoom(data.room);}
+  }catch(e){
+   if(session?.token===item.token&&roundIdentity(room)===item.round&&room?.stage==='game'){
+    if(!drafts.has(index))failedAnswers.set(index,item);status('Falha ao sincronizar resposta. Será tentada novamente antes do STOP.',true);throw e;
+   }
+  }
+ });
+ answerChain=task.catch(()=>{});
+ return task;
+}
 function queueAnswer(index,value){
- const previous=drafts.get(index);
- if(previous)clearTimeout(previous.timer);
- const timer=setTimeout(async()=>{
-  const item=drafts.get(index);
-  if(!item)return;
+ if(!session||room?.stage!=='game')return;
+ const previous=drafts.get(index);if(previous)clearTimeout(previous.timer);failedAnswers.delete(index);
+ const item={value,token:session.token,round:roundIdentity(room),fields:roundFields(room),timer:null};
+ item.timer=setTimeout(()=>{
+  if(drafts.get(index)!==item)return;
   drafts.delete(index);
-  try{const data=await request({op:'action',...session,action:'answer',index,value:item.value});setRoom(data.room)}
-  catch(e){status('Falha ao sincronizar resposta: '+e.message,true)}
+  enqueueAnswer(index,item).catch(()=>{});
  },650);
- drafts.set(index,{timer,value});
+ drafts.set(index,item);
 }
 async function flushDrafts(){
- const items=[...drafts.entries()];
- drafts.clear();
- for(const [index,item] of items){clearTimeout(item.timer);await request({op:'action',...session,action:'answer',index,value:item.value})}
+ await answerChain;
+ const items=[...new Map([...failedAnswers,...drafts]).entries()];drafts.clear();
+ const sent=items.map(([index,item])=>{clearTimeout(item.timer);return enqueueAnswer(index,item)});
+ await Promise.all(sent);await answerChain;
+ if(failedAnswers.size)throw Error('Uma resposta não sincronizou. Revise o campo antes de encerrar a rodada.');
 }
 async function reviewAI(){
  if(!room?.host||!session||room.stage!=='review'||working)return;
- const items=room.results.map((r,index)=>({...r,index})).filter(r=>String(r.answer||'').trim());
+ const items=room.results.map((r,index)=>({...r,index})).filter(r=>String(r.answer||'').trim()&&!r.finalized);
  if(!items.length){status('Não há palavras preenchidas para conferir.');return}
  const code=room.code,letter=room.letter,round=room.round;
  working=true;let received=0;
@@ -654,7 +681,7 @@ async function reviewAI(){
    for(const suggestion of data.suggestions){
     const index=Number(suggestion.index),initial=batch[index];
     if(!Number.isInteger(index)||!initial||!['valid','invalid','review'].includes(suggestion.status)||room.results[initial.index]?.answer!==initial.answer)continue;
-    const updated=await request({op:'action',...session,action:'aiHint',index:initial.index,suggestion:{status:suggestion.status,reason:String(suggestion.reason||'').slice(0,160),corrected:String(suggestion.corrected||'').slice(0,80)}});
+    const updated=await request({op:'action',...session,action:'aiHint',...roundFields(room),index:initial.index,suggestion:{status:suggestion.status,reason:String(suggestion.reason||'').slice(0,160),corrected:String(suggestion.corrected||'').slice(0,80)}});
     if(!updated.room||updated.room.code!==code||updated.room.round!==round)break;
     room=updated.room;received++;
    }

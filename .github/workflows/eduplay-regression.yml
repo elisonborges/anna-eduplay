@@ -35,3 +35,5 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser-import.py
       - run: python tests/browser-live.py
+
+      - run: python tests/browser-stop.py

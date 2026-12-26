@@ -80,7 +80,7 @@ function render(){
  const finished=teams.filter(x=>x.stage==='end').length;
  const playing=teams.filter(x=>x.stage==='game'||x.stage==='review').length;
  app.innerHTML='<div class="board-head"><div><strong>🏆 '+esc(current.name)+'</strong><div class="code">'+esc(current.code)+'</div></div><span class="counter">'+teams.length+' / 50 equipes</span></div>'+
- (current.config?'<div class="event-rules">📚 <strong>Regras iguais para todos:</strong> '+current.config.categories.map(esc).join(' · ')+' | '+current.config.rounds+' rodadas de '+current.config.duration+' segundos</div>':'<p class="info">Evento anterior: regras podem variar por equipe.</p>')+
+ (current.config?'<div class="event-rules">📚 <strong>Regras iguais para todos:</strong> '+(current.config.mode==='educacional'?'Educacional · ':current.config.mode==='recreativo'?'Recreativo · ':'')+''+current.config.categories.map(esc).join(' · ')+' | '+current.config.rounds+' rodadas de '+current.config.duration+' segundos</div>':'<p class="info">Evento anterior: regras podem variar por equipe.</p>')+
  '<div class="event-metrics"><span>👥 <strong>'+teams.length+'</strong> equipes</span><span>🎮 <strong>'+playing+'</strong> jogando</span><span>🏁 <strong>'+finished+'</strong> concluídas</span></div>'+
  '<div class="actions"><a class="action" href="../campeonato/?evento='+encodeURIComponent(current.code)+'">🏆 Painel do Campeonato</a>'+
  (current.bracket?'':'<a class="action" href="../?evento='+encodeURIComponent(current.code)+'">➕ Inscrever equipe</a>')+
@@ -118,6 +118,7 @@ async function view(create=false){
  loading=true;notice('Conectando ao servidor...');
  try{
   const config=create?{
+   mode:document.getElementById('eventMode').value,
    categories:[...PRESETS[document.getElementById('eventMode').value][document.getElementById('eventPreset').value]],
    rounds:Number(document.getElementById('eventRounds').value),
    duration:Number(document.getElementById('eventDuration').value),
