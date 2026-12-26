@@ -1,3 +1,4 @@
+import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed,DEMO,TYPES,normalizeActivity,readGames,saveGame,setArchived,copyActivity,importGames,shareFragment} from './interactive-games.mjs?v=8';
 import {mountGame} from './interactive-player.mjs?v=8';
 import {gamesRequest,synchronizeGames,freshPublication,gamesReady} from './interactive-cloud.mjs?v=8b';
@@ -9,7 +10,7 @@ export function initInteractiveStudio(root,authorize){
  const $=id=>document.getElementById(id);let vault=null,scopeIdentity=null,key='',lastKey='',editing=null,expectedVersion=0,draft=blank(),open=false,epoch=0,shownGames=[],busy=false,cursor=null,pubs=[],pending=null,cloudReady=false,checking=false;
  const form=$('igEditor'),list=$('igLibrary'),message=$('igStatus'),preview=$('igStudioPreview'),share=$('igShare'),rows=$('igRows');
  function notify(text,error=false){message.textContent=text||'';message.classList.toggle('ig-error',error)}
- function hideOutputs(){preview.hidden=true;preview.replaceChildren();share.hidden=true;$('igShareLink').value='';$('igOpenStudent').removeAttribute('href')}
+ function hideOutputs(){preview.hidden=true;preview.replaceChildren();share.hidden=true;$('igClassroom').hidden=true;$('igShareLink').value='';$('igOpenStudent').removeAttribute('href')}
  function current(){return !!(vault&&scopeIdentity)}
  function assertScope(){if(!current())throw Error('Acesso institucional não confirmado.');}
  function draftKey(){return key+':interactive-draft'}
@@ -59,7 +60,7 @@ export function initInteractiveStudio(root,authorize){
   const token=pending.token;const published=await c.request('publish',{id:game.id,version:game.version,days,token});
   if(!c.active())return;pending=null;try{localStorage.setItem(c.store.key+':games-publication:'+published.id,token)}catch{/* link still displayed; revocation works on all devices. */}
   hideOutputs();$('igShareHeading').textContent='Link revogável · válido até '+new Date(published.expiresAt).toLocaleDateString('pt-BR',{timeZone:'America/Fortaleza'});const link=publicationLink(token);
-  $('igShareLink').value=link;$('igOpenStudent').href=link;share.hidden=false;notify('Link publicado. Compartilhe somente com o público autorizado.');share.scrollIntoView({block:'nearest'});
+  $('igShareLink').value=link;$('igOpenStudent').href=link;share.hidden=false;$('igClassroom').hidden=false;notify('Link publicado. Compartilhe somente com o público autorizado.');share.scrollIntoView({block:'nearest'});
  }
  async function listPublications(c,more=false){
   const result=await c.request('list',{cursor:more?cursor:null});if(!c.active())return;
@@ -71,7 +72,7 @@ export function initInteractiveStudio(root,authorize){
   if(!pubs.length)box.append(make('p','Nenhuma publicação nesta página.','ig-muted'));
   for(const p of pubs){const row=make('div',undefined,'ig-list-row'),info=make('div',undefined,'ig-list-info');
    info.append(make('strong',p.title),make('p','v'+p.version+' · '+({active:'Ativo',revoked:'Revogado',expired:'Expirado'}[p.status]||'Indisponível')+' · até '+new Date(p.expiresAt).toLocaleDateString('pt-BR',{timeZone:'America/Fortaleza'}),'ig-muted'));
-   row.append(info);let privateToken;try{privateToken=localStorage.getItem(key+':games-publication:'+p.id)}catch{}if(p.status==='active'&&/^[a-f0-9]{64}$/.test(privateToken||''))row.append(button('Recuperar link',()=>{hideOutputs();$('igShareHeading').textContent='Link revogável';$('igShareLink').value=publicationLink(privateToken);$('igOpenStudent').href=publicationLink(privateToken);share.hidden=false;share.scrollIntoView({block:'nearest'})}));if(p.status==='active')row.append(button('Revogar link',()=>{if(confirm('Revogar este link? Novos acessos serão bloqueados; cópias já carregadas não podem ser recolhidas.'))void execute(async c=>{await c.request('revoke',{id:p.id});if(c.active()){hideOutputs();await listPublications(c);notify('Link revogado. Histórico preservado.')}})}));
+   row.append(info);let privateToken;try{privateToken=localStorage.getItem(key+':games-publication:'+p.id)}catch{}if(p.status==='active'&&/^[a-f0-9]{64}$/.test(privateToken||''))row.append(button('Recuperar link',()=>{hideOutputs();$('igShareHeading').textContent='Link revogável';$('igShareLink').value=publicationLink(privateToken);$('igOpenStudent').href=publicationLink(privateToken);share.hidden=false;$('igClassroom').hidden=false;share.scrollIntoView({block:'nearest'})}));if(p.status==='active')row.append(button('Revogar link',()=>{if(confirm('Revogar este link? Novos acessos serão bloqueados; cópias já carregadas não podem ser recolhidas.'))void execute(async c=>{await c.request('revoke',{id:p.id});if(c.active()){hideOutputs();await listPublications(c);notify('Link revogado. Histórico preservado.')}})}));
    box.append(row);
   }
  }
@@ -106,6 +107,7 @@ export function initInteractiveStudio(root,authorize){
  form.addEventListener('submit',e=>{e.preventDefault();safe(()=>{const record=saveGame(vault,collect(),{id:editing||undefined,expectedVersion});clearDraft();closeEditor();renderList();hideOutputs();notify('Atividade salva no acervo privado: '+record.title)})()});
  $('igCancel').onclick=safe(()=>{clearDraft();closeEditor();hideOutputs();notify('Editor fechado. Atividades salvas permanecem intactas.')});
  $('igPreview').onclick=safe(()=>showPreview(normalizeActivity(collect())));
+ $('igClassroom').onclick=()=>{if(!current())return;const k=key;shareClassroomResource({url:$('igShareLink').value,organizationId:scopeIdentity.organizationId,current:()=>current()&&key===k,onStatus:notify})};
  $('igCopyLink').onclick=async()=>{if(!current()||!$('igShareLink').value)return;try{await navigator.clipboard.writeText($('igShareLink').value);notify('Link copiado.')}catch{$('igShareLink').focus();$('igShareLink').select();notify('Selecione e copie o link.')}};
  $('igBackup').onclick=safe(()=>{const snapshot={format:'anna-eduplay-games-backup-v1',interactiveGames:readGames(vault)};const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='anna-eduplay-jogos-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);notify('Backup de jogos preparado. Guarde em local institucional.')});
  $('igRestore').onchange=async e=>{const file=e.target.files?.[0],id=epoch;try{assertScope();if(!file)return;if(file.size>2*1024*1024)throw Error('Arquivo acima de 2 MB.');const data=JSON.parse(await file.text());if(id!==epoch||!current())throw Error('A organização mudou; nenhuma importação realizada.');const count=importGames(vault,data);renderList();notify(count+' atividade(s) acrescentada(s); registros existentes preservados.')}catch(err){notify(err.message,true)}finally{e.target.value=''}};
