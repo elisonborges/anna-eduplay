@@ -2,7 +2,7 @@ import {normalizeStudy,studyRecords,readStudies} from './study-engine.mjs?v=12';
 export const STUDIES_API='https://anna-eduplay-live.elisonborg.workers.dev/studies/';
 export const freshStudyToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export async function studiesReady(fetcher=fetch){try{const r=await fetcher(STUDIES_API.replace(/studies\/$/,'health'),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)}),d=await r.json();return r.ok&&d.ready===true&&d.authBinding===true&&d.studiesRevision==='r12'}catch{return false}}
+export async function studiesReady(fetcher=fetch){try{const r=await fetcher(STUDIES_API.replace(/studies\/$/,'health'),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8000)}),d=await r.json();return r.ok&&d.ready===true&&d.authBinding===true&&d.studiesRevision==='r12b'}catch{return false}}
 export async function studyRequest(action,{authorize,organizationId,payload={},fetcher=fetch}={}){
  let token;if(action!=='open'){const a=await authorize(organizationId);if(a.organizationId!==organizationId||typeof a.token!=='string')throw Error('Organização alterada.');token=a.token}
  const response=await fetcher(STUDIES_API+action,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({...payload,...(token?{organizationId}:{})}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(20000)});
