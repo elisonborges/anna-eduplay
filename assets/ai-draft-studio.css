@@ -11,3 +11,5 @@
 .ai-note{border-left:4px solid #198dff;padding:7px 11px;background:#edf6ff;font-size:13px;color:#0c2646}
 @media(max-width:760px){.ai-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-pane{padding:10px!important}}
 @media(max-width:360px){.ai-actions .btn{flex:1 1 100%}}
+/* Keep compact workspace navigation reachable while a quiz draft is open. */
+html[data-anna-auth="verified"] .gamelab-workspace-layout:has(#editor:not(.hidden)) #studioDashboard{display:block}
