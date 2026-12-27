@@ -1,14 +1,14 @@
 import {FORMATS,readCatalog,filterRecords,dateBR} from './workspace-catalog.mjs?v=16';
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
-const panels=['studioCatalog','studioReports','studioAI','studioBackup','gamelab','interactiveGames','cardScan','missionLab','interactiveLessons','studyLab'];
+const panels=['studioCatalog','studioReports','studioAI','studioBackup','studioPrep','gamelab','interactiveGames','cardScan','missionLab','interactiveLessons','studyLab'];
 const PAGE_SIZE=12;
 export function initWorkspace({onPanel=()=>{}}={}){
  let identity=null,choices=[],selected='all',page=0,scopeKey='',queued=false;
  const nav=$('studioNavigator'),list=$('catalogRows'),catalog=$('studioCatalog'),controls=[...nav.querySelectorAll('[data-workspace-target]')];
  function authorized(panel){return panel==='all'||panel==='studioCatalog'||panel==='gamelab'||!$(panel)?.hidden}
  function apply(){
-  for(const id of panels)$(id).classList.toggle('studio-focus-hidden',['studioCatalog','studioReports','studioAI','studioBackup'].includes(id)?(!identity||selected!==id):selected!=='all'&&selected!==id);
+  for(const id of panels)$(id).classList.toggle('studio-focus-hidden',['studioCatalog','studioReports','studioAI','studioBackup','studioPrep'].includes(id)?(!identity||selected!==id):selected!=='all'&&selected!==id);
   for(const b of controls){b.hidden=!authorized(b.dataset.workspaceTarget);b.setAttribute('aria-pressed',String(selected===b.dataset.workspaceTarget))}
   for(const option of $('catalogKind').options){const f=FORMATS[option.value];option.hidden=!!f&&!authorized(f.section);option.disabled=option.hidden}
   if($('catalogKind').selectedOptions[0]?.disabled)$('catalogKind').value='all';
@@ -22,15 +22,17 @@ export function initWorkspace({onPanel=()=>{}}={}){
  }
  function event(el,type){el.dispatchEvent(new Event(type,{bubbles:true}))}
  function openRecord(row){
-  if(!identity)return;
-  const f=FORMATS[row.kind];if(!f||!show(f.section,{scroll:false}))return;
+  if(!identity)return false;
+  // Re-read the currently authorized catalog so stale selections cannot open another scope.
+  try{row=readCatalog({identity,choices,open:(user,org)=>window.AnnaScopedLibrary.open(localStorage,user,org)}).records.find(x=>x.id===row.id&&x.kind===row.kind&&Boolean(x.archivedAt)===Boolean(row.archivedAt));}catch{return false}
+  if(!row)return false;const f=FORMATS[row.kind];if(!f||!show(f.section,{scroll:false}))return false;
   const state=$(f.state),search=$(f.search);
   if(row.kind==='quiz'){$('quizSubjectFilter').value='';event($('quizSubjectFilter'),'change')}
   state.value=row.archivedAt?'archived':'active';event(state,'change');
   search.value=row.title;event(search,'input');
   const found=[...$(f.list).children].find(e=>e.dataset.studioRecord===row.id);
   const target=found||$(f.section);target.scrollIntoView({block:'start',behavior:'instant'});
-  if(found){found.tabIndex=-1;found.focus({preventScroll:true})}
+  if(found){found.tabIndex=-1;found.focus({preventScroll:true})}return Boolean(found);
  }
  function render(){
   list.replaceChildren();$('catalogMessage').textContent='';
@@ -81,5 +83,5 @@ export function initWorkspace({onPanel=()=>{}}={}){
   }
   scopeKey=key;nav.hidden=false;apply();if(!authorized(selected))show('all',{scroll:false});if(selected==='studioCatalog')render();onPanel(selected);
  }
- return {setScope,show};
+ return {setScope,show,openRecord};
 }

@@ -1,0 +1,9 @@
+# Etapa 20 – Assistente de preparação de aula
+- GameLab > Preparar aula (Portal, organização autorizada). Cinco objetivos, cinco cenários de recursos, três modalidades de participação, seis durações e número de participações/cartões.
+- Recomendações determinísticas por objetivo e restrições. Não chamam IA nem dependem de um serviço novo. O professor pode escolher outra opção compatível, localizar atividade ativa no acervo por título/disciplina/turma ou abrir o editor original. Mantém dados e rascunhos existentes.
+- Apresenta tempo sugerido para orientação, atividade e fechamento e checklist de preparação/aplicação/retorno. Checklist temporário, nunca representa uma atividade oficialmente concluída.
+- CardScan requer cartões/câmera ou conferência manual (até 100 cartões, 1–50 questões); Live exige Master do piloto, até 100 participações; Stop online exige piloto autorizado, até 50; LAN até seis, servidor local Windows preparado. Não confundir limite técnico com teste de capacidade em laboratório.
+- Offline requer preparar o modo offline e exportar pacote antes de desconectar, por dispositivo; não cria PIN, não registra nota, não permite revogar pacotes. Para quiz em dispositivos independentes, a cópia do Quiz Arena é local; o roteiro orienta o pacote de prática.
+- Os outros quatro formatos continuam restritos ao piloto AnnA One; outras organizações têm somente quiz autorizado. Classroom só é sugerido onde aplicável, com concessão própria e revisão do rascunho antes de disponibilizar.
+- O assistente não abre sala, publica link, transfere atividade, sincroniza, registra dados de aluno nem altera infraestrutura. A escolha de atividade é conferida novamente no acervo corrente antes de localizar a linha original.
+- Testes: matriz de recursos/capacidade/objetivos, perfis e piloto, atividades arquivadas, programação orientativa, browser Chromium em seis larguras, navegação até acervo, mudança de escopo e ausência de mutação.
