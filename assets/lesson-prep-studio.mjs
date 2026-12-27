@@ -56,5 +56,5 @@ export function initLessonPrep({showPanel,openRecord}){
  };
  steps.addEventListener('change',()=>{$('prepProgress').textContent=steps.querySelectorAll('input:checked').length+' de 3 etapas conferidas'});
  window.addEventListener('storage',e=>{if(identity&&active&&e.key===window.AnnaScopedLibrary.scopeKey(identity.userId,identity.organizationId))listRecords(true)});
- return {setScope(id,list){identity=id;choices=list;clear();panel.hidden=!id;for(const [field,value] of Object.entries({prepGoal:'review',prepResource:'online',prepMode:'individual',prepMinutes:'40',prepUnits:'30',prepSearch:''}))$(field).value=value;$('prepScope').textContent=id?'Organização: '+(list.find(x=>x.id===id.organizationId)?.name??'Organização autorizada')+'.':'';if(id&&active)generate()},show(value){active=value;if(value&&identity)generate()}};
+ return {setScope(id,list){identity=id;choices=list;clear();panel.hidden=!id;for(const [field,value] of Object.entries({prepGoal:'review',prepResource:'online',prepMode:'individual',prepMinutes:'40',prepUnits:'30',prepSearch:''}))$(field).value=value;$('prepScope').textContent=id?'Organização: '+(list.find(x=>x.id===id.organizationId)?.name??'Organização autorizada')+'.':'';if(id&&active)generate()},show(value){active=value;if(value&&identity){if(options.length)listRecords(true);else generate()}}};
 }

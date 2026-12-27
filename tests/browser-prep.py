@@ -32,10 +32,11 @@ try:
         assert page.locator('#prepOption').input_value()=='study'
         assert page.locator('#prepActivity option').count()==2
         page.locator('#prepSearch').fill('ROBOTICA');assert page.locator('#prepActivity option').count()==2
-        page.locator('#prepActivity').select_option('deck');before=page.evaluate("localStorage.getItem('anna-eduplay-library-v2:qa-workspace:anna')")
+        page.locator('#prepActivity').select_option('deck');page.locator('#prepSteps input').first.check();before=page.evaluate("localStorage.getItem('anna-eduplay-library-v2:qa-workspace:anna')")
         page.locator('#prepAction').click();page.locator('#studyLab').wait_for(state='visible')
         assert page.locator('#slLibrary').get_by_text('Revisão de robótica QA',exact=True).is_visible()
         page.locator('[data-workspace-target="studioPrep"]').click()
+        assert page.locator('#prepActivity').input_value()=='deck' and '1 de 3' in page.locator('#prepProgress').inner_text()
         page.locator('#prepGoal').select_option('assess');assert page.locator('#prepOption').input_value()=='live'
         assert 'PIN de seis dígitos' in page.locator('#prepSteps').inner_text()
         page.locator('#prepOption').select_option('quiz');assert page.locator('#prepActivity option').count()==2
