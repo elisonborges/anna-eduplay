@@ -1,0 +1,17 @@
+#studioReports[hidden],html:not([data-anna-auth="verified"]) #studioReports{display:none!important}
+.report-pane{padding:14px!important;margin:0!important;border-top:4px solid #198dff}
+.report-filter-grid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:10px 0}
+.report-filter-grid .field{margin:0;min-width:0}.report-filter-grid input,.report-filter-grid select{min-width:0;width:100%;font-size:14px;min-height:40px}
+.report-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0}.report-toolbar .btn{min-height:38px;padding:8px 12px;font-size:13px}
+.report-mode{display:block;color:#0c2646;font-weight:800;font-size:13px;padding:7px 10px;border:1px solid #b8d3ee;border-radius:10px;background:#eaf4ff;margin-top:8px}
+.report-mode.report-simulation{background:#fff3d5;color:#743e00;border-color:#e7ba67}
+.report-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0}
+.report-metric{background:#fff;border:1px solid #c5d9ee;border-radius:10px;padding:10px;min-width:0;color:#0c2646;overflow-wrap:anywhere}
+.report-metric span{font-weight:750;font-size:12px}.report-metric strong{display:block;font-size:22px;line-height:1.2;margin:4px 0;color:#0755a0}.report-metric small{font-size:11px;color:#52627a}
+.report-row{border:1px solid #d2e1f1;background:#fff;border-radius:10px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.report-row-head strong{font-size:16px;color:#0c2646}.report-row-head p{font-size:12px;margin:3px 0}
+.report-row-metrics{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.report-row-metrics span{font-size:12px;padding:4px 7px;border-radius:7px;background:#eef5fc;color:#0c2646}
+.report-questions summary{cursor:pointer;font-size:13px;font-weight:750;color:#124e88;min-height:36px;padding:6px 0}
+.report-scroll{max-width:100%;overflow-x:auto}.report-scroll table{border-collapse:collapse;width:100%;min-width:520px;font-size:12px}.report-scroll th,.report-scroll td{padding:7px;text-align:center;border-bottom:1px solid #dce6f3}
+.report-links{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.report-links a{text-decoration:none;font-size:13px;padding:8px 12px;min-height:38px}
+@media(max-width:760px){.report-filter-grid,.report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.report-metric strong{font-size:20px}.report-pane{padding:10px!important}}
+@media(max-width:360px){.report-metric{padding:7px}.report-metric strong{font-size:18px}.report-filter-grid input,.report-filter-grid select{font-size:12px}}
