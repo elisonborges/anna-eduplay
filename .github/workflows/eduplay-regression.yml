@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs tests/gamelab-studio.test.cjs tests/quiz-arena-engine.test.cjs tests/live-room.test.mjs tests/stop-portal.test.mjs tests/interactive-games.test.mjs tests/interactive-cloud.test.mjs tests/cardscan.test.mjs tests/mission-lab.test.mjs tests/interactive-lessons.test.mjs tests/study-lab.test.mjs tests/classroom-bridge.test.mjs tests/offline-pack.test.mjs tests/workspace-catalog.test.mjs tests/pedagogical-reports.test.mjs tests/ai-draft-format.test.mjs tests/unified-backup.test.mjs
+      - run: node --test tests/quiz-import.test.cjs tests/portal-access.test.mjs tests/scoped-library.test.cjs tests/library-cloud.test.mjs tests/gamelab-studio.test.cjs tests/quiz-arena-engine.test.cjs tests/live-room.test.mjs tests/stop-portal.test.mjs tests/interactive-games.test.mjs tests/interactive-cloud.test.mjs tests/cardscan.test.mjs tests/mission-lab.test.mjs tests/interactive-lessons.test.mjs tests/study-lab.test.mjs tests/classroom-bridge.test.mjs tests/offline-pack.test.mjs tests/workspace-catalog.test.mjs tests/pedagogical-reports.test.mjs tests/ai-draft-format.test.mjs tests/unified-backup.test.mjs tests/lesson-prep.test.mjs
       - run: node stop-arena/host/test-lan.mjs
       - run: PGPASSWORD=fixture psql -h localhost -U postgres -d postgres -f tests/library-db.sql
       - uses: actions/setup-python@v5
@@ -39,6 +39,7 @@ jobs:
       - run: python tests/browser-reports.py
       - run: python tests/browser-ai.py
       - run: python tests/browser-backup.py
+      - run: python tests/browser-prep.py
       - run: python tests/browser-import.py
       - run: python tests/browser-live.py
 
