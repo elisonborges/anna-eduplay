@@ -121,5 +121,6 @@ export function initInteractiveStudio(root,authorize){
    const stored=JSON.parse(sessionStorage.getItem(draftKey())||'null');if(stored?.draft&&Object.hasOwn(TYPES,stored.draft.type)&&Array.isArray(stored.draft.entries)&&stored.draft.entries.length<=20){showEditor(stored.draft,stored.editing,stored.expectedVersion)}
   }catch(err){root.hidden=false;notify(err.message,true)}
  }
- return {setScope};
+ function receiveAIDraft(data,expected){assertScope();if(expected?.userId!==scopeIdentity?.userId||expected?.organizationId!==scopeIdentity?.organizationId)throw Error('Organização alterada.');if(open||sessionStorage.getItem(key+':interactive-draft'))throw Error('Há um rascunho deste formato. Conclua-o antes de receber outro.');showEditor(normalizeActivity(data));}
+ return {setScope,receiveAIDraft};
 }

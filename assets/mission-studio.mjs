@@ -93,5 +93,6 @@ export function initMissionStudio(root,authorize){
   preserve();closeEditor();hideOutputs();$('mlLibrary').replaceChildren();$('mlPublicationsList').replaceChildren();$('mlMore').hidden=true;notify('');vault=null;identity=null;key='';root.hidden=true;
   if(!actorAllowed(id,choices))return;try{vault=window.AnnaScopedLibrary.open(localStorage,id.userId,id.organizationId);identity=id;key=vault.key;if(lastKey!==key){publications=[];cursor=null;pending=null;lastKey=key;$('mlResolve').hidden=true}root.hidden=false;renderList();if(publications.length)renderPublications();setBusy(busy);$('mlCloudStatus').textContent=ready?(vault.read().missionsCloudRevision===undefined?'Nuvem disponível':'Última nuvem v'+vault.read().missionsCloudRevision):'Verificando disponibilidade…';if(!ready)void checkCloud();const saved=JSON.parse(sessionStorage.getItem(key+':mission-draft')||'null');if(saved?.draft?.format===MISSION_FORMAT&&Array.isArray(saved.draft.steps)&&saved.draft.steps.length<=8)showEditor(saved.draft,saved.editing,saved.version)}catch(e){notify(e.message,true)}
  }
- return {setScope};
+ function receiveAIDraft(data,expected){ensure();if(expected?.userId!==identity?.userId||expected?.organizationId!==identity?.organizationId)throw Error('Organização alterada.');if(open||sessionStorage.getItem(key+':mission-draft'))throw Error('Há um rascunho deste formato. Conclua-o antes de receber outro.');showEditor(normalizeMission(data));}
+ return {setScope,receiveAIDraft};
 }

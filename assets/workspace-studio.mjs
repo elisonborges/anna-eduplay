@@ -1,14 +1,14 @@
 import {FORMATS,readCatalog,filterRecords,dateBR} from './workspace-catalog.mjs?v=16';
 const $=id=>document.getElementById(id);
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
-const panels=['studioCatalog','studioReports','gamelab','interactiveGames','cardScan','missionLab','interactiveLessons','studyLab'];
+const panels=['studioCatalog','studioReports','studioAI','gamelab','interactiveGames','cardScan','missionLab','interactiveLessons','studyLab'];
 const PAGE_SIZE=12;
 export function initWorkspace({onPanel=()=>{}}={}){
  let identity=null,choices=[],selected='all',page=0,scopeKey='',queued=false;
  const nav=$('studioNavigator'),list=$('catalogRows'),catalog=$('studioCatalog'),controls=[...nav.querySelectorAll('[data-workspace-target]')];
  function authorized(panel){return panel==='all'||panel==='studioCatalog'||panel==='gamelab'||!$(panel)?.hidden}
  function apply(){
-  for(const id of panels)$(id).classList.toggle('studio-focus-hidden',['studioCatalog','studioReports'].includes(id)?(!identity||selected!==id):selected!=='all'&&selected!==id);
+  for(const id of panels)$(id).classList.toggle('studio-focus-hidden',['studioCatalog','studioReports','studioAI'].includes(id)?(!identity||selected!==id):selected!=='all'&&selected!==id);
   for(const b of controls){b.hidden=!authorized(b.dataset.workspaceTarget);b.setAttribute('aria-pressed',String(selected===b.dataset.workspaceTarget))}
   for(const option of $('catalogKind').options){const f=FORMATS[option.value];option.hidden=!!f&&!authorized(f.section);option.disabled=option.hidden}
   if($('catalogKind').selectedOptions[0]?.disabled)$('catalogKind').value='all';
