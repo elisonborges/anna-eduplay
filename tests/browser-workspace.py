@@ -71,8 +71,8 @@ try:
         page.locator('#eduplayOrganization').select_option('other')
         assert page.locator('#studioCatalog').is_hidden();assert page.locator('#catalogRows').inner_text()==''
         assert nav('interactiveGames').is_hidden() and nav('cardScan').is_hidden()
-        assert page.locator('#catalogKind option[value=game]').is_disabled()
         nav('studioCatalog').click();assert '0 de 0' in page.locator('#catalogCount').inner_text()
+        assert page.locator('#catalogKind option[value=game]').evaluate('(o)=>o.disabled && o.hidden')
         page.locator('#eduplayOrganization').select_option('anna');nav('studioCatalog').click()
         assert '19 de 19' in page.locator('#catalogCount').inner_text()
         nav('all').click();assert page.locator('#gamelab').is_visible() and page.locator('#studyLab').is_visible()
