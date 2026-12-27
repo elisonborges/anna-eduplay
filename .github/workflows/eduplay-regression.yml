@@ -40,6 +40,7 @@ jobs:
       - run: python tests/browser-ai.py
       - run: python tests/browser-backup.py
       - run: python tests/browser-prep.py
+      - run: python tests/browser-journey.py
       - run: python tests/browser-import.py
       - run: python tests/browser-live.py
 
