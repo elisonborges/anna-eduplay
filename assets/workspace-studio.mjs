@@ -10,6 +10,8 @@ export function initWorkspace(){
  function apply(){
   for(const id of panels)$(id).classList.toggle('studio-focus-hidden',id==='studioCatalog'?(!identity||selected!=='studioCatalog'):selected!=='all'&&selected!==id);
   for(const b of controls){b.hidden=!authorized(b.dataset.workspaceTarget);b.setAttribute('aria-pressed',String(selected===b.dataset.workspaceTarget))}
+  for(const option of $('catalogKind').options){const f=FORMATS[option.value];option.hidden=!!f&&!authorized(f.section);option.disabled=option.hidden}
+  if($('catalogKind').selectedOptions[0]?.disabled)$('catalogKind').value='all';
  }
  function show(target,{scroll=true}={}){
   if(!identity||!['all',...panels].includes(target)||!authorized(target))return false;
@@ -73,6 +75,7 @@ export function initWorkspace(){
   if(!id){identity=null;choices=[];list.replaceChildren();$('catalogMessage').textContent='';$('catalogCount').textContent='';$('catalogPage').textContent='';nav.hidden=true;apply();return}
   identity=id;choices=newChoices;
   if(key!==scopeKey){
+   list.replaceChildren();$('catalogMessage').textContent='';$('catalogCount').textContent='';$('catalogPage').textContent='';
    page=0;selected='all';$('catalogQuery').value='';$('catalogKind').value='all';$('catalogState').value='active';$('catalogSort').value='updated';
    for(const f of Object.values(FORMATS))if(f.search!=='searchQuizzes'){const search=$(f.search),sort=$(f.search.replace('Search','Sort'));search.value='';if(sort)sort.value='updated';if(!$(f.section).hidden)event(search,'input')}
   }

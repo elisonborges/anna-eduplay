@@ -19,3 +19,5 @@ html:not([data-anna-auth="verified"]) #studioCatalog{display:none!important}
 #studioCatalog,#gamelab,#interactiveGames,#cardScan,#missionLab,#interactiveLessons,#studyLab{scroll-margin-top:0}
 @media(max-width:760px){.studio-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-sub-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-sub-filters>a{justify-self:start}.studio-navigator-head>.btn{font-size:12px;padding:8px 12px}}
 @media(max-width:380px){.studio-nav-grid button{font-size:12px;padding:7px}.studio-catalog-row .btn{flex:1 1 100%}}
+
+.studio-nav-actions{display:flex;flex-wrap:wrap;gap:6px}.studio-nav-actions a,#gamelab .studio-section-heading>a{text-decoration:none}.studio-section-return{color:#0c2646;font-size:13px;font-weight:750;text-decoration:underline;text-underline-offset:3px}
