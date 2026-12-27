@@ -1,0 +1,21 @@
+/* Compact private studio: preserve the existing AnnA typography, colors and authorization. */
+#studioNavigator[hidden],#studioNavigator button[hidden],.studio-focus-hidden{display:none!important}
+html:not([data-anna-auth="verified"]) #studioCatalog{display:none!important}
+#studioNavigator{padding:12px;border:1px solid #c6daf2;background:#fff;border-radius:14px;margin:0 0 8px}
+.studio-navigator-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.studio-navigator-head>div{min-width:0;flex:1}
+.studio-navigator-head h2{margin:0;font-size:clamp(19px,2vw,24px);color:#0c2646}.studio-navigator-head p{font-size:13px;margin:4px 0}
+.studio-nav-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.studio-nav-grid button{min-height:42px;padding:8px;border:1px solid #b5d0ee;background:#f0f6ff;color:#0c2646;border-radius:9px;font-weight:750;text-align:left;font-size:13px;overflow-wrap:anywhere}
+.studio-nav-grid button[aria-pressed=true]{background:#0c2646;color:white;border-color:#0c2646}
+.studio-catalog{margin:0!important;padding:14px!important}
+.studio-catalog-filters,.studio-sub-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:9px;align-items:end;margin:10px 0}
+.studio-sub-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}.studio-sub-filters a{text-decoration:none;text-align:center;min-height:42px}
+.studio-catalog-filters .field,.studio-sub-filters .field{margin:0;min-width:0}.studio-catalog-filters input,.studio-catalog-filters select,.studio-sub-filters input,.studio-sub-filters select{min-width:0;min-height:42px;width:100%;font-size:14px}
+.studio-catalog-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid #d2e1f1;border-radius:10px;padding:10px;margin:7px 0;background:#fff}
+.studio-catalog-row>div{flex:1;min-width:0;overflow-wrap:anywhere}.studio-catalog-row strong{color:#0c2646}.studio-catalog-row p{font-size:12px;margin:3px 0}.studio-catalog-row .btn{font-size:13px;min-height:40px}
+.studio-catalog-page{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}.studio-catalog-page span{font-size:13px}.studio-catalog-page .btn{min-height:38px;font-size:13px}
+[data-studio-record]:focus{outline:3px solid #198dff;outline-offset:2px;scroll-margin-top:12px}
+#studioCatalog,#gamelab,#interactiveGames,#cardScan,#missionLab,#interactiveLessons,#studyLab{scroll-margin-top:0}
+@media(max-width:760px){.studio-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-sub-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-sub-filters>a{justify-self:start}.studio-navigator-head>.btn{font-size:12px;padding:8px 12px}}
+@media(max-width:380px){.studio-nav-grid button{font-size:12px;padding:7px}.studio-catalog-row .btn{flex:1 1 100%}}
