@@ -1,0 +1,8 @@
+# Etapa 16 — organização do GameLab e acervo geral
+
+- O seletor compacto de áreas mantém a visão completa original e oferece foco em um ambiente por vez, sem descarregar os editores ou alterar rascunhos. Acesso pelo Portal e escolha de uma organização previamente autorizada; os ambientes experimentais continuam restritos ao piloto AnnA One.
+- O acervo geral consulta somente metadados dos conteúdos salvos naquela conta e organização: quiz, jogo, missão, aula e baralho. Busca sem distinção de acentos por título, disciplina, turma e etiquetas dos quizzes; filtros por formato/situação, ordenação por data ou título, 12 registros por página. Datas brasileiras. O CardScan continua com histórico de sessões no próprio ambiente.
+- Abrir no acervo direciona à listagem de origem, configura o filtro e destaca o registro. Edição, duplicação, arquivamento, reativação, compartilhamento e backup seguem os controles existentes de cada núcleo. O catálogo não grava dados, não lê gabaritos na projeção, não cria um banco paralelo e não concede permissões. Acervo corrompido é sinalizado por tipo sem sobrescrever fontes.
+- Jogos, missões, aulas e baralhos também recebem busca e ordenação na própria listagem, com disciplina e série. Trocar ambiente retorna ao seletor.
+- Ao trocar a organização ou perder a sessão, a projeção privada é removida da tela; a visão de foco nunca torna um módulo não autorizado visível. Aulas, questões e registros existentes permanecem intactos. Sem Worker, banco, custos, migração ou integração modificados.
+- Testes automáticos verificam autoria de cinco tipos, busca, paginação, filtros, escopo, duplicação, arquivamento e reativação; seis resoluções e regressões completas. A homologação em dispositivos físicos permanece pendente.

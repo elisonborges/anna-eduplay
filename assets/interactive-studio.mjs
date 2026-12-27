@@ -1,3 +1,4 @@
+import {filterRecords,projectRecord} from "./workspace-catalog.mjs?v=16";
 import {downloadOffline} from "./offline-content.mjs?v=14";
 import {shareClassroomResource} from "./classroom-bridge.mjs?v=13";
 import {actorAllowed,DEMO,TYPES,normalizeActivity,readGames,saveGame,setArchived,copyActivity,importGames,shareFragment} from './interactive-games.mjs?v=8';
@@ -85,12 +86,12 @@ export function initInteractiveStudio(root,authorize){
   list.replaceChildren();if(!current())return;
   shownGames=readGames(vault);
   const filter=$('igFilter').value;
-  const filtered=shownGames.filter(g=>filter==='all'||filter==='active'&&!g.archivedAt||filter==='archived'&&!!g.archivedAt).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+  const filtered=filterRecords(shownGames.map(g=>projectRecord('game',g)),{state:filter,query:$('igSearch').value,sort:$('igSort').value}).map(x=>shownGames.find(g=>g.id===x.id));
   $('igCount').textContent=shownGames.filter(g=>!g.archivedAt).length+' ativa(s) · '+shownGames.filter(g=>g.archivedAt).length+' arquivada(s)';
   if(!filtered.length){list.append(make('p','Nenhuma atividade nesta seleção. Crie um jogo ou experimente o exemplo.','ig-muted'));return}
   for(const game of filtered){
    const row=make('div',undefined,'ig-list-row'),info=make('div',undefined,'ig-list-info'),title=make('strong',game.title),stamp=new Date(game.updatedAt).toLocaleDateString('pt-BR',{timeZone:'America/Fortaleza'});
-   info.append(title,make('p',[TYPES[game.type],game.grade||'Sem série',game.entries.length+' item(ns)','v'+game.version,stamp].join(' · '),'ig-muted'));
+   row.dataset.studioRecord=game.id;info.append(title,make('p',[TYPES[game.type],game.subject||'Sem disciplina',game.grade||'Sem série',game.entries.length+' item(ns)','v'+game.version,stamp].join(' · '),'ig-muted'));
    const actions=make('div',undefined,'ig-actions');
    if(!game.archivedAt){
     const publishButton=button('Publicar link',()=>{const days=Number($('igDays').value);if(confirm('Publicar o jogo por '+days+' dia(s)? O link pode ser encaminhado; não inclua informações pessoais.'))void execute(c=>publish(c,game,days))});publishButton.dataset.igCloud='';publishButton.disabled=busy||!cloudReady;actions.append(button('Editar',safe(()=>showEditor(game,game.id,game.version))),button('Prévia',safe(()=>showPreview(game))),publishButton,button('Gerar link de teste',safe(()=>makeShare(game))),button('Pacote offline',safe(()=>{if(downloadOffline('game',game))notify('Pacote offline preparado.')})));
@@ -101,7 +102,7 @@ export function initInteractiveStudio(root,authorize){
  }
  $('igNew').onclick=safe(()=>showEditor(blank()));
  $('igExample').onclick=safe(()=>showEditor(DEMO));
- $('igFilter').onchange=safe(renderList);
+ $('igFilter').onchange=safe(renderList);$('igSearch').oninput=safe(renderList);$('igSort').onchange=safe(renderList);
  $('igAddRow').onclick=safe(()=>{collect();if(draft.entries.length>=($('igType').value==='classification'?20:12))return notify('Limite de itens atingido.',true);draft.entries.push({left:'',right:''});renderRows();preserveDraft()});
  $('igType').onchange=safe(()=>{collect();renderRows();preserveDraft()});
  form.addEventListener('input',()=>preserveDraft());
