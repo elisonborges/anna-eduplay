@@ -70,6 +70,12 @@ try:
    h.locator('#reveal').click();student.wait_for_function('document.querySelector("#result").textContent.includes("1000 pontos")')
    h.locator('#finishRoom').click();student.wait_for_function('document.querySelector("#gameTitle").textContent.includes("Partida encerrada")')
    assert h.locator('#exportRoom').is_visible() and student.locator('#leaderboard').get_by_text('Placar final').is_visible()
+   h.locator('#savePedagogicalReport').click();h.wait_for_function('document.querySelector("#hostStatus").textContent.includes("Resumo anônimo guardado")')
+   h.locator('#savePedagogicalReport').click();h.wait_for_function('document.querySelector("#hostStatus").textContent.includes("Resumo já guardado")')
+   saved=h.evaluate("""()=>{const d=JSON.parse(localStorage.getItem('anna-eduplay-library-v2:fixture-master:anna'));return d.pedagogicalLive}""")
+   assert len(saved)==1 and saved[0]['simulation'] and saved[0]['totalPoints']==1000 and saved[0]['units']==1
+   assert 'Aluno teste' not in json.dumps(saved) and 'pin' not in saved[0]
+
    for page in [h,student]:assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
    assert not he and not se,(he,se)
    print(f'Live {width}px: piloto exclusivo, PIN, entrada, resposta, reconexão e placar final OK',flush=True)
