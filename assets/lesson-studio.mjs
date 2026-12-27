@@ -93,5 +93,6 @@ export function initLessonStudio(root,authorize){
   preserve();closeEditor();hideOutputs();$('ilLibrary').replaceChildren();$('ilPublicationsList').replaceChildren();$('ilMore').hidden=true;notify('');vault=null;identity=null;key='';root.hidden=true;
   if(!actorAllowed(id,choices))return;try{vault=window.AnnaScopedLibrary.open(localStorage,id.userId,id.organizationId);identity=id;key=vault.key;if(lastKey!==key){publications=[];cursor=null;pending=null;lastKey=key;$('ilResolve').hidden=true}root.hidden=false;renderList();if(publications.length)renderPublications();setBusy(busy);$('ilCloudStatus').textContent=ready?(vault.read().lessonsCloudRevision===undefined?'Nuvem disponível':'Última nuvem v'+vault.read().lessonsCloudRevision):'Verificando disponibilidade…';if(!ready)void checkCloud();const saved=JSON.parse(sessionStorage.getItem(key+':lesson-draft')||'null');if(saved?.draft?.format===LESSON_FORMAT&&Array.isArray(saved.draft.steps)&&saved.draft.steps.length<=12)showEditor(saved.draft,saved.editing,saved.version)}catch(e){notify(e.message,true)}
  }
- return {setScope};
+ function receiveAIDraft(data,expected){ensure();if(expected?.userId!==identity?.userId||expected?.organizationId!==identity?.organizationId)throw Error('Organização alterada.');if(open||sessionStorage.getItem(key+':lesson-draft'))throw Error('Há um rascunho deste formato. Conclua-o antes de receber outro.');showEditor(normalizeLesson(data));}
+ return {setScope,receiveAIDraft};
 }
